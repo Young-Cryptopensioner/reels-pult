@@ -76,6 +76,11 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .setup input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg);margin:12px 0}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.on{opacity:1}
+.thg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}.thg>.top h3{font-size:18px}
+.thp{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.thp:first-of-type{border-top:0}
+.thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
+.thp .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.thp input.topic{width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.thp.chg textarea{border-color:var(--wait)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:960px){.cols{grid-template-columns:minmax(0,1fr)}aside.log{position:static}}
 @media(max-width:700px){.row{grid-template-columns:48px minmax(0,1fr);row-gap:4px}.row .c{grid-column:2;display:flex;align-items:center}.lbl{display:inline}.row.head{display:none}
@@ -84,7 +89,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 </head>
 <body>
 <header>
-  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a></nav>
+  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a></nav>
   <div class="hdr-r"><span class="meta" id="sync">Загрузка…</span><button class="btn" id="refresh">↻ Обновить статусы</button></div>
 </header>
 <main id="main"></main>
@@ -149,7 +154,7 @@ async function loadAll(quiet){
     const list=(await gh('/contents/publish?ref=main')).filter(f=>/^v\d.*\.json$/.test(f.name));
     const old=Object.fromEntries(R.map(d=>[d.id,d]));
     R=(await pool(list,8,async f=>{if(old[f.name.slice(0,-5)]&&old[f.name.slice(0,-5)]._sha===f.sha)return old[f.name.slice(0,-5)];const d=JSON.parse(await gh('/contents/publish/'+f.name+'?ref=main',{raw:true}));d._sha=f.sha;return d;})).sort((a,b)=>a.id.localeCompare(b.id));
-    await loadRuns();loadedAt=new Date();
+    await Promise.all([loadRuns(),loadTh()]);loadedAt=new Date();
     $('#sync').textContent='Обновлено '+loadedAt.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
     render();
   }catch(e){if(e.auth)return setup(e.message);$('#sync').textContent='Не загрузилось: '+e.message;}
@@ -277,13 +282,60 @@ $('#refresh').addEventListener('click',async()=>{
   catch(e){toast('Не запустилось: '+e.message);}finally{setTimeout(()=>b.disabled=false,5000);}
 });
 
+// ---------- вкладка «Threads»: очередь текстовых постов publish/threads/<ролик>.json ----------
+let TH=[];
+async function loadTh(){
+  try{const list=(await gh('/contents/publish/threads?ref=main')).filter(f=>f.name.endsWith('.json'));
+    TH=(await pool(list,6,async f=>{const d=JSON.parse(await gh('/contents/publish/threads/'+f.name+'?ref=main',{raw:true}));d._sha=f.sha;d._name=f.name;return d;})).sort((a,b)=>b.reel.localeCompare(a.reel));
+  }catch(e){if(e.status!==404)toast('Threads не загрузились: '+e.message);TH=[];}
+}
+const TST={draft:['','Черновик'],approved:['wait','Одобрен, ждёт слот'],published:['ok','Вышел'],skip:['','Не публикуем']};
+async function saveTh(g,msg){
+  const n=JSON.parse(JSON.stringify(g));delete n._sha;delete n._name;
+  for(const x of n.posts){if(/[—–]/.test(x.text))return toast('В посте '+x.key+' тире, замени на запятую или точку');if(x.text.length>500)return toast('Пост '+x.key+' длиннее 500 символов');}
+  try{const r=await gh('/contents/publish/threads/'+g._name,{method:'PUT',body:JSON.stringify({message:'Pult: threads '+g.reel+' '+msg,content:b64(JSON.stringify(n,null,2)+'\n'),sha:g._sha,branch:'main'})});
+    g._sha=r.content.sha;toast('Сохранено');}
+  catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422){await loadTh();}}
+  render();
+}
+function viewTh(){
+  $('#bar').hidden=true;
+  const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
+  const cnt=k=>TH.reduce((a,g)=>a+g.posts.filter(x=>x.status===k).length,0);
+  const approveAll=async()=>{if(!confirm('Одобрить все черновики ('+cnt('draft')+' шт.)? Будут выходить по одному в каждый слот.'))return;for(const g of TH){if(g.posts.some(x=>x.status==='draft')){g.posts.forEach(x=>{if(x.status==='draft')x.status='approved';});await saveTh(g,'approve all');}}};
+  const head=el('div',{cls:'top'},el('div',{},el('h2',{text:'Текстовые посты Threads'}),
+    el('p',{cls:'note',text:'Одобренные выходят сами, по одному в каждый слот (09, 12, 15, 18, 21 по Польше), в порядке очереди. С темой (topic), чтобы их видели не только подписчики.'})),
+    el('button',{cls:'btn go',text:'✅ Одобрить все черновики ('+cnt('draft')+')',disabled:cnt('draft')?null:'',onclick:approveAll}));
+  const sum=el('div',{cls:'sum'},...Object.entries(TST).map(([k,[c,t]])=>el('button',{'aria-pressed':'false'},el('b',{text:String(cnt(k))}),el('span',{text:t}))));
+  const groups=TH.map(g=>{
+    const posts=g.posts.map(x=>{
+      const ta=el('textarea',{rows:6});ta.value=x.text;const tp=el('input',{cls:'topic',value:x.topic||'ИИ','aria-label':'Тема'});
+      const box=el('div',{cls:'thp'});const n=el('span',{cls:'note'});
+      const upd=()=>{n.textContent=ta.value.length+' / 500';box.classList.toggle('chg',ta.value!==x.text||tp.value!==(x.topic||'ИИ'));};upd();
+      ta.addEventListener('input',upd);tp.addEventListener('input',upd);
+      const done=x.status==='published';if(done){ta.disabled=true;tp.disabled=true;}
+      const[c,t]=TST[x.status]||TST.draft;const u=(x.uploaded||{}).url;
+      const set=st=>()=>{x.text=ta.value;x.topic=tp.value.trim().replace(/^#/,'')||'ИИ';if(st)x.status=st;saveTh(g,x.key+(st?' '+st:' text'));};
+      box.append(el('div',{cls:'ln'},el('b',{text:x.key}),u&&/^https:\/\//.test(u)?el('a',{cls:'chip '+c,href:u,target:'_blank',rel:'noopener',text:'✅ '+t}):el('span',{cls:'chip '+c,text:t}),x.error?el('span',{cls:'chip bad',title:x.error,text:'❌ ошибка'}):null),
+        ta,el('div',{cls:'ln'},document.createTextNode('Тема'),tp,n,el('span',{cls:'sp',style:'flex:1'}),
+          done?null:el('button',{cls:'btn',text:'Сохранить',onclick:set(null)}),
+          done||x.status==='approved'?null:el('button',{cls:'btn go',text:'Одобрить',onclick:set('approved')}),
+          done||x.status!=='approved'?null:el('button',{cls:'btn',text:'Вернуть в черновик',onclick:set('draft')}),
+          done||x.status==='skip'?null:el('button',{cls:'lnk',text:'Не публиковать',onclick:set('skip')})));
+      return box;});
+    return el('section',{cls:'thg'},el('div',{cls:'top'},el('h3',{text:g.reel.slice(0,3)+' · '+title(g.reel)}),
+      g.posts.some(x=>x.status==='draft')?el('button',{cls:'btn',text:'Одобрить все в группе',onclick:()=>{g.posts.forEach(x=>{if(x.status==='draft')x.status='approved';});saveTh(g,'approve group');}}):null),...posts);});
+  $('#main').replaceChildren(head,sum,...(groups.length?groups:[el('p',{cls:'note',text:'Постов пока нет.'})]));
+}
+
 // ---------- маршрут, ключ, автообновление ----------
 function render(){
-  const h=location.hash.slice(1);const reel=h.startsWith('reel');if(h.startsWith('reel-'))cur=h.slice(5);
-  $('#t-list').setAttribute('aria-current',reel?'false':'page');$('#t-reel').setAttribute('aria-current',reel?'page':'false');
+  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads';if(h.startsWith('reel-'))cur=h.slice(5);
+  $('#t-list').setAttribute('aria-current',reel||th?'false':'page');$('#t-reel').setAttribute('aria-current',reel?'page':'false');$('#t-th').setAttribute('aria-current',th?'page':'false');
   $('#t-reel').href='#reel'+(cur?'-'+cur:'');
   if(!R.length)return;
-  if(reel){const a=document.activeElement;if(a&&a.closest&&a.closest('.edit'))return;viewReel();}else viewList();
+  if(th){const a=document.activeElement;if(a&&a.closest&&a.closest('.thp'))return;viewTh();}
+  else if(reel){const a=document.activeElement;if(a&&a.closest&&a.closest('.edit'))return;viewReel();}else viewList();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0});});
 function setup(msg){

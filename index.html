@@ -81,6 +81,17 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
 .thp .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.thp input.topic{width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .thp.chg textarea{border-color:var(--wait)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}.kpi b{font:600 26px "Space Grotesk",sans-serif}.kpi span{color:var(--mut);font-size:14px}.kpi small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.rr{display:grid;grid-template-columns:48px minmax(0,1fr) repeat(6,64px);gap:10px;align-items:center;padding:8px;border-radius:12px}.rr:hover{background:var(--pane)}
+.rr.head{color:var(--mut);font-size:13px}.rr.head:hover{background:none}.rr .t{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none}
+.rr .n{text-align:right;font-variant-numeric:tabular-nums}.rr .n.hot{color:var(--go)}.rr img{width:48px;height:85px;object-fit:cover;border-radius:7px;background:var(--pane)}
+.rr.th{grid-template-columns:56px minmax(0,1fr) repeat(4,64px) 70px}.rr .tx{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sorth{border:0;background:none;color:var(--mut);text-align:right;padding:4px 0;font-size:13px}.sorth.on{color:var(--ink);font-weight:600}
+.bar0{height:6px;border-radius:3px;background:var(--pane);margin:6px 0}.bar0 i{display:block;height:100%;border-radius:3px;background:var(--go)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:700px){.rr{grid-template-columns:48px minmax(0,1fr) 56px 56px}.rr>:nth-child(n+5){display:none}.rr.head>:nth-child(n+5){display:none}.rr.th{grid-template-columns:48px minmax(0,1fr) 56px 56px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:960px){.cols{grid-template-columns:minmax(0,1fr)}aside.log{position:static}}
 @media(max-width:700px){.row{grid-template-columns:48px minmax(0,1fr);row-gap:4px}.row .c{grid-column:2;display:flex;align-items:center}.lbl{display:inline}.row.head{display:none}
@@ -102,6 +113,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
   <select id="at" class="btn" hidden aria-label="Слот публикации"></select>
   <span class="sp"></span>
   <button class="btn" id="save">Сохранить тексты</button>
+  <button class="btn" id="queue" title="Поставить в ближайшее свободное окно (09, 12, 15, 18, 21 по Польше)">📥 В очередь</button>
   <button class="btn go" id="send">✅ Опубликовать</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -246,11 +258,11 @@ function viewReel(){
   for(const p of PLS){const s=net(d,p),lab=$('#tg-'+p),cb=lab.querySelector('input');const dn=s.k==='ok'||s.k==='wait';cb.disabled=dn;lab.classList.toggle('done',s.k==='ok');cb.checked=!dn;}
   $('#when').value='now';$('#at').hidden=true;
 }
-async function write(d,send){
+async function write(d,send,forceAt){
   const errs=check(d);if(Object.keys(errs).length){toast('Исправь: '+Object.values(errs)[0]);render();return;}
   const pl=[...document.querySelectorAll('.bar .tg input[value]')].filter(c=>c.checked&&!c.disabled).map(c=>c.value);
   if(send&&!pl.length)return toast('Отметь хотя бы одну сеть');
-  let at=null;if(send&&$('#when').value==='at'){const v=$('#at').value;if(!v)return toast('Выбери слот');at=new Date(v);if(at<new Date())return toast('Этот слот уже прошёл');}
+  let at=forceAt||null;if(send&&!forceAt&&$('#when').value==='at'){const v=$('#at').value;if(!v)return toast('Выбери слот');at=new Date(v);if(at<new Date())return toast('Этот слот уже прошёл');}
   if(send&&!confirm('Опубликовать «'+d.youtube.title+'» в: '+pl.map(p=>PL[p]).join(', ')+(at?' в слот '+slotName(at):' сейчас')+'?'))return;
   const n=JSON.parse(JSON.stringify(d));delete n._sha;
   n.youtube.title=val(d,'yt_title');n.youtube.description=val(d,'yt_desc');n.instagram.caption=val(d,'ig');n.tiktok.caption=val(d,'tt');
@@ -275,6 +287,9 @@ function tzUTC(y,m,d,h){const want=Date.UTC(y,m,d,h);let t=want;for(let k=0;k<2;
 function slots(){const out=[],now=new Date(),p=tzParts(now);for(let d=0;d<14;d++)for(const h of SLOTS){const t=tzUTC(p.year,p.month-1,p.day+d,h);if(t>now)out.push(t);}return out;}
 const slotName=t=>new Date(t).toLocaleString('ru',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ});
 $('#send').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(d)write(d,true);});
+// Ближайшее окно, которое не занято другим одобренным роликом.
+function nextFreeSlot(skipId){const busy=new Set(R.filter(x=>x.id!==skipId&&x.status==='approved'&&(x.send||{}).at).map(x=>slotName(x.send.at)));return slots().find(t=>!busy.has(slotName(t)));}
+$('#queue').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(!d)return;const t=nextFreeSlot(d.id);if(!t)return toast('Свободных окон на 2 недели нет');write(d,true,t);});
 $('#save').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(d)write(d,false);});
 $('#refresh').addEventListener('click',async()=>{
   const b=$('#refresh');b.disabled=true;
@@ -338,22 +353,42 @@ function viewTh(){
 let ST=null;
 async function loadSt(){try{ST=JSON.parse(await gh('/contents/publish/stats/latest.json?ref=main',{raw:true}));}catch(e){ST=null;}}
 const fmt=n=>n==null?'·':n>=1000?(n/1000).toFixed(n>=10000?0:1).replace('.',',')+'k':String(n);
+const sumM=(r,k)=>PLS.reduce((a,p)=>a+(((r[p]||{})[k])||0),0);
+const erOf=m=>{const v=m.views||0;return v>=20?((m.likes||0)+(m.comments||0)+(m.shares||0)+(m.saves||0))/v*100:null;};
+const pct=x=>x==null?'·':x.toFixed(x<10?1:0).replace('.',',')+'%';
+const median=a=>{const b=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!b.length)return 0;const m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2;};
 function viewSt(){
   $('#bar').hidden=true;
   if(!ST){$('#main').replaceChildren(el('h2',{text:'Отчёт'}),el('p',{cls:'note',text:'Данных пока нет: соберутся при ближайшем запуске публикации (слоты 09-21) или по кнопке «Обновить статусы».'}));return;}
   const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
-  const rows=Object.entries(ST.reels).map(([id,r])=>({id,r,v:PLS.reduce((a,p)=>a+((r[p]||{}).views||0),0),l:PLS.reduce((a,p)=>a+((r[p]||{}).likes||0),0)})).sort((a,b)=>b.v-a.v);
-  const cell=(m,u)=>{if(!m)return el('span',{cls:'note',text:'·'});if(m.err)return el('span',{cls:'chip bad',title:m.err,text:'нет доступа'});
-    const t='👁 '+fmt(m.views)+'  ♥ '+fmt(m.likes)+(m.comments!=null?'  💬 '+fmt(m.comments):'');
-    return u&&/^https:\/\//.test(u)?el('a',{href:u,target:'_blank',rel:'noopener',text:t}):el('span',{text:t});};
-  const tbl=el('div',{cls:'rows'},el('div',{cls:'row head'},el('span'),el('span',{text:'Ролик · всего просмотров'}),...PLS.map(p=>el('span',{text:PL[p]}))),
-    ...rows.map(({id,r,v,l})=>el('div',{cls:'row'},coverImg(id),el('div',{},el('div',{cls:'t',text:title(id)}),el('div',{cls:'s',text:id.slice(0,3)+' · 👁 '+fmt(v)+' · ♥ '+fmt(l)})),
-      ...PLS.map(p=>el('div',{cls:'c'},el('span',{cls:'lbl',text:PL[p]}),cell(r[p],(r[p]||{}).url))))));
-  const th=Object.entries(ST.threads||{}).sort((a,b)=>((b[1].views||0)-(a[1].views||0)));
-  const thl=el('div',{cls:'rows'},...th.map(([k,m])=>el('div',{cls:'run'},el('span',{},el('b',{text:k+' '}),document.createTextNode(m.text||'')),cell(m,m.url))));
-  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),
-    el('p',{cls:'note',text:'Сортировка по сумме просмотров во всех сетях. Обновляется при каждом запуске публикации (5 раз в день) и по кнопке «Обновить статусы».'}),
-    tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),th.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
+  const rows=Object.entries(ST.reels).map(([id,r])=>{const t={views:sumM(r,'views'),likes:sumM(r,'likes'),comments:sumM(r,'comments'),shares:sumM(r,'shares'),saves:sumM(r,'saves')};return{id,r,...t,er:erOf(t)};});
+  const mv=median(rows.map(x=>x.views)),me=median(rows.filter(x=>x.views>=50).map(x=>x.er));
+  const sig=x=>{const o=[];if(x.views>=50&&me&&x.er>=me*1.5)o.push(['ok','🔥 цепляет','ER в 1,5 раза выше среднего: тема заходит, делать ещё']);
+    if(mv&&x.views>=mv*2&&x.views>=100)o.push(['info','📈 охват','Просмотров вдвое больше обычного: алгоритм раздаёт']);
+    if(x.views>=100&&me&&x.er<me*0.5)o.push(['bad','🥶 не цепляет','Смотрят, но не реагируют: слабый хук или CTA']);return o;};
+  const sortBy=viewSt.sort||'views';rows.sort((a,b)=>(b[sortBy]||0)-(a[sortBy]||0));
+  const best=k=>rows.slice().sort((a,b)=>(b[k]||0)-(a[k]||0))[0];
+  const card=(n,t,sub)=>el('div',{cls:'kpi'},el('b',{text:n}),el('span',{text:t}),sub?el('small',{text:sub}):null);
+  const bv=best('views'),be=rows.filter(x=>x.views>=50).sort((a,b)=>b.er-a.er)[0];
+  const kpis=el('div',{cls:'kpis'},card(fmt(rows.reduce((a,x)=>a+x.views,0)),'просмотров всего'),card(pct(me||null),'средний ER','лайки+комменты+репосты+сохранения / просмотры'),
+    bv?card(fmt(bv.views),'лидер по охвату',bv.id.slice(0,3)+' · '+title(bv.id)):null,be?card(pct(be.er),'лидер по ER',be.id.slice(0,3)+' · '+title(be.id)):null);
+  const th=(k,t)=>el('button',{cls:'sorth'+(sortBy===k?' on':''),text:t,onclick:()=>{viewSt.sort=k;viewSt();}});
+  const netc=(r,p)=>{const m=r[p];if(!m)return null;if(m.err)return el('span',{cls:'chip bad',title:m.err,text:PL[p]+': нет доступа'});
+    const t=PL[p]+' 👁 '+fmt(m.views)+(erOf(m)!=null?' · '+pct(erOf(m)):'');return m.url&&/^https:\/\//.test(m.url)?el('a',{cls:'chip',href:m.url,target:'_blank',rel:'noopener',text:t}):el('span',{cls:'chip',text:t});};
+  const maxV=Math.max(1,...rows.map(x=>x.views));
+  const tbl=el('div',{cls:'rep'},el('div',{cls:'rr head'},el('span'),el('span',{text:'Ролик'}),th('views','👁 Просм.'),th('er','ER'),th('likes','♥'),th('comments','💬'),th('shares','↗'),th('saves','🔖')),
+    ...rows.map(x=>el('div',{cls:'rr'},coverImg(x.id),el('div',{},el('a',{cls:'t',href:'#reel-'+x.id,text:x.id.slice(0,3)+' · '+title(x.id)}),
+        el('div',{cls:'bar0'},el('i',{style:'width:'+(x.views/maxV*100).toFixed(1)+'%'})),
+        el('div',{cls:'chips'},...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),...PLS.map(p=>netc(x.r,p)))),
+      el('b',{cls:'n',text:fmt(x.views)}),el('b',{cls:'n'+(me&&x.er>=me*1.5&&x.views>=50?' hot':''),text:pct(x.er)}),
+      el('span',{cls:'n',text:fmt(x.likes)}),el('span',{cls:'n',text:fmt(x.comments)}),el('span',{cls:'n',text:fmt(x.shares)}),el('span',{cls:'n',text:fmt(x.saves)}))));
+  const thp=Object.entries(ST.threads||{}).map(([k,m])=>({k,m,er:erOf(m)})).sort((a,b)=>(b.m.views||0)-(a.m.views||0));
+  const thl=el('div',{cls:'rep'},...thp.map(({k,m,er})=>el('div',{cls:'rr th'},el('b',{text:k}),el('span',{cls:'tx',text:m.text||''}),
+    el('b',{cls:'n',text:fmt(m.views)}),el('b',{cls:'n',text:pct(er)}),el('span',{cls:'n',text:fmt(m.likes)}),el('span',{cls:'n',text:fmt(m.comments)}),
+    m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',text:'открыть'}):el('span'))));
+  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),kpis,
+    el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER в 1,5 раза выше среднего, тему стоит повторять. 📈 охват: просмотров вдвое больше обычного. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
+    tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),thp.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
     (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null);
 }
 

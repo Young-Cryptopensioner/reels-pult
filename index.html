@@ -89,7 +89,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 </head>
 <body>
 <header>
-  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a></nav>
+  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a><a class="tab" href="#stats" id="t-st">Отчёт</a></nav>
   <div class="hdr-r"><span class="meta" id="sync">Загрузка…</span><button class="btn" id="refresh">↻ Обновить статусы</button></div>
 </header>
 <main id="main"></main>
@@ -154,7 +154,7 @@ async function loadAll(quiet){
     const list=(await gh('/contents/publish?ref=main')).filter(f=>/^v\d.*\.json$/.test(f.name));
     const old=Object.fromEntries(R.map(d=>[d.id,d]));
     R=(await pool(list,8,async f=>{if(old[f.name.slice(0,-5)]&&old[f.name.slice(0,-5)]._sha===f.sha)return old[f.name.slice(0,-5)];const d=JSON.parse(await gh('/contents/publish/'+f.name+'?ref=main',{raw:true}));d._sha=f.sha;return d;})).sort((a,b)=>a.id.localeCompare(b.id));
-    await Promise.all([loadRuns(),loadTh()]);loadedAt=new Date();
+    await Promise.all([loadRuns(),loadTh(),loadSt()]);loadedAt=new Date();
     $('#sync').textContent='Обновлено '+loadedAt.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
     render();
   }catch(e){if(e.auth)return setup(e.message);$('#sync').textContent='Не загрузилось: '+e.message;}
@@ -296,6 +296,7 @@ async function saveTh(g,msg){
   try{const r=await gh('/contents/publish/threads/'+g._name,{method:'PUT',body:JSON.stringify({message:'Pult: threads '+g.reel+' '+msg,content:b64(JSON.stringify(n,null,2)+'\n'),sha:g._sha,branch:'main'})});
     g._sha=r.content.sha;toast('Сохранено');}
   catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422){await loadTh();}}
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   render();
 }
 function viewTh(){
@@ -321,6 +322,11 @@ function viewTh(){
           done?null:el('button',{cls:'btn',text:'Сохранить',onclick:set(null)}),
           done||x.status==='approved'?null:el('button',{cls:'btn go',text:'Одобрить',onclick:set('approved')}),
           done||x.status!=='approved'?null:el('button',{cls:'btn',text:'Вернуть в черновик',onclick:set('draft')}),
+          done?null:el('button',{cls:'btn',text:'🚀 Сейчас',title:'Опубликовать этот пост прямо сейчас',onclick:async()=>{
+            if(!confirm('Опубликовать '+x.key+' в Threads прямо сейчас?'))return;
+            x.text=ta.value;x.topic=tp.value.trim().replace(/^#/,'')||'ИИ';x.status='approved';await saveTh(g,x.key+' now');
+            try{await gh('/actions/workflows/publish.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{th_key:x.key}})});toast('Публикую '+x.key+', статус обновится через 1-2 минуты');setTimeout(()=>loadAll(true),90000);}
+            catch(e){toast('Не запустилось: '+e.message);}}}),
           done||x.status==='skip'?null:el('button',{cls:'lnk',text:'Не публиковать',onclick:set('skip')})));
       return box;});
     return el('section',{cls:'thg'},el('div',{cls:'top'},el('h3',{text:g.reel.slice(0,3)+' · '+title(g.reel)}),
@@ -328,13 +334,37 @@ function viewTh(){
   $('#main').replaceChildren(head,sum,...(groups.length?groups:[el('p',{cls:'note',text:'Постов пока нет.'})]));
 }
 
+// ---------- вкладка «Отчёт»: publish/stats/latest.json (собирает каждый запуск публикации) ----------
+let ST=null;
+async function loadSt(){try{ST=JSON.parse(await gh('/contents/publish/stats/latest.json?ref=main',{raw:true}));}catch(e){ST=null;}}
+const fmt=n=>n==null?'·':n>=1000?(n/1000).toFixed(n>=10000?0:1).replace('.',',')+'k':String(n);
+function viewSt(){
+  $('#bar').hidden=true;
+  if(!ST){$('#main').replaceChildren(el('h2',{text:'Отчёт'}),el('p',{cls:'note',text:'Данных пока нет: соберутся при ближайшем запуске публикации (слоты 09-21) или по кнопке «Обновить статусы».'}));return;}
+  const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
+  const rows=Object.entries(ST.reels).map(([id,r])=>({id,r,v:PLS.reduce((a,p)=>a+((r[p]||{}).views||0),0),l:PLS.reduce((a,p)=>a+((r[p]||{}).likes||0),0)})).sort((a,b)=>b.v-a.v);
+  const cell=(m,u)=>{if(!m)return el('span',{cls:'note',text:'·'});if(m.err)return el('span',{cls:'chip bad',title:m.err,text:'нет доступа'});
+    const t='👁 '+fmt(m.views)+'  ♥ '+fmt(m.likes)+(m.comments!=null?'  💬 '+fmt(m.comments):'');
+    return u&&/^https:\/\//.test(u)?el('a',{href:u,target:'_blank',rel:'noopener',text:t}):el('span',{text:t});};
+  const tbl=el('div',{cls:'rows'},el('div',{cls:'row head'},el('span'),el('span',{text:'Ролик · всего просмотров'}),...PLS.map(p=>el('span',{text:PL[p]}))),
+    ...rows.map(({id,r,v,l})=>el('div',{cls:'row'},coverImg(id),el('div',{},el('div',{cls:'t',text:title(id)}),el('div',{cls:'s',text:id.slice(0,3)+' · 👁 '+fmt(v)+' · ♥ '+fmt(l)})),
+      ...PLS.map(p=>el('div',{cls:'c'},el('span',{cls:'lbl',text:PL[p]}),cell(r[p],(r[p]||{}).url))))));
+  const th=Object.entries(ST.threads||{}).sort((a,b)=>((b[1].views||0)-(a[1].views||0)));
+  const thl=el('div',{cls:'rows'},...th.map(([k,m])=>el('div',{cls:'run'},el('span',{},el('b',{text:k+' '}),document.createTextNode(m.text||'')),cell(m,m.url))));
+  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),
+    el('p',{cls:'note',text:'Сортировка по сумме просмотров во всех сетях. Обновляется при каждом запуске публикации (5 раз в день) и по кнопке «Обновить статусы».'}),
+    tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),th.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
+    (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null);
+}
+
 // ---------- маршрут, ключ, автообновление ----------
 function render(){
-  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads';if(h.startsWith('reel-'))cur=h.slice(5);
-  $('#t-list').setAttribute('aria-current',reel||th?'false':'page');$('#t-reel').setAttribute('aria-current',reel?'page':'false');$('#t-th').setAttribute('aria-current',th?'page':'false');
+  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads',st=h==='stats';if(h.startsWith('reel-'))cur=h.slice(5);
+  $('#t-list').setAttribute('aria-current',reel||th||st?'false':'page');$('#t-st').setAttribute('aria-current',st?'page':'false');$('#t-reel').setAttribute('aria-current',reel?'page':'false');$('#t-th').setAttribute('aria-current',th?'page':'false');
   $('#t-reel').href='#reel'+(cur?'-'+cur:'');
   if(!R.length)return;
-  if(th){const a=document.activeElement;if(a&&a.closest&&a.closest('.thp'))return;viewTh();}
+  if(st)viewSt();
+  else if(th){const a=document.activeElement;if(a&&a.closest&&a.closest('.thp'))return;viewTh();}
   else if(reel){const a=document.activeElement;if(a&&a.closest&&a.closest('.edit'))return;viewReel();}else viewList();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0});});

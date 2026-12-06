@@ -93,8 +93,8 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
   <label class="tg" id="tg-instagram"><input type="checkbox" value="instagram">Instagram</label>
   <label class="tg" id="tg-tiktok"><input type="checkbox" value="tiktok">TikTok</label>
   <label class="tg" id="tg-threads"><input type="checkbox" value="threads">Threads</label>
-  <label class="tg">Когда <select id="when" class="btn"><option value="now">сейчас</option><option value="at">в заданное время</option></select></label>
-  <input type="datetime-local" id="at" class="btn" step="3600" hidden aria-label="Время публикации">
+  <label class="tg">Когда <select id="when" class="btn"><option value="now">сейчас</option><option value="at">в слот</option></select></label>
+  <select id="at" class="btn" hidden aria-label="Слот публикации"></select>
   <span class="sp"></span>
   <button class="btn" id="save">Сохранить тексты</button>
   <button class="btn go" id="send">✅ Опубликовать</button>
@@ -132,14 +132,13 @@ function net(d,p){
   if(err||u.status==='failed')return{k:'bad',t:'Ошибка',note:err||u.state||''};
   if(u.status==='publishing'||(u.id&&!u.status))return{k:'wait',t:'Публикуется',url,note:u.state||''};
   if(u.status==='draft')return{k:'info',t:'Черновик в Zernio',note:'Опубликуй в Zernio или отправь заново'};
-  if(d.status==='approved'&&((d.send||{}).platforms||PLS).includes(p)){const at=(d.send||{}).at;if(at&&new Date(at)>new Date())return{k:'wait',t:'Запланирован',note:fmtAt(at)};return{k:'wait',t:runActive()?'Отправляется':'В очереди',note:''};}
+  if(d.status==='approved'&&((d.send||{}).platforms||PLS).includes(p)){const at=(d.send||{}).at;if(at&&new Date(at)>new Date())return{k:'wait',t:'Запланирован',note:'слот '+slotName(at)};return{k:'wait',t:runActive()?'Отправляется':'В очереди',note:''};}
   if((d.errors||{})['тексты']&&d.status!=='published')return{k:'bad',t:'Ошибка в тексте',note:d.errors['тексты']};
   return{k:'',t:'Не отправлен',note:''};
 }
 function overall(d){const s=PLS.map(p=>net(d,p).k);
   if(s.includes('bad'))return['bad','Нужно решить'];if(s.includes('wait'))return['wait','В процессе'];
   if(s.every(k=>k==='ok'))return['ok','Вышел везде'];if(s.includes('ok')||s.includes('info'))return['info','Частично'];return['','Не отправлен'];}
-const fmtAt=a=>new Date(a).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const runActive=()=>RUNS.some(r=>r.status!=='completed');
 const GROUPS={all:['Все',()=>true],todo:['Не отправлены',d=>overall(d)[0]===''],work:['В процессе',d=>overall(d)[0]==='wait'],fix:['Нужно решить',d=>overall(d)[0]==='bad'],part:['Частично',d=>overall(d)[0]==='info'],done:['Вышли везде',d=>overall(d)[0]==='ok']};
 
@@ -246,8 +245,8 @@ async function write(d,send){
   const errs=check(d);if(Object.keys(errs).length){toast('Исправь: '+Object.values(errs)[0]);render();return;}
   const pl=[...document.querySelectorAll('.bar .tg input[value]')].filter(c=>c.checked&&!c.disabled).map(c=>c.value);
   if(send&&!pl.length)return toast('Отметь хотя бы одну сеть');
-  let at=null;if(send&&$('#when').value==='at'){const v=$('#at').value;if(!v)return toast('Выбери время');at=new Date(v);if(at<new Date())return toast('Это время уже прошло');}
-  if(send&&!confirm('Опубликовать «'+d.youtube.title+'» в: '+pl.map(p=>PL[p]).join(', ')+(at?' в '+fmtAt(at.toISOString())+cronNote(at):' сейчас')+'?'))return;
+  let at=null;if(send&&$('#when').value==='at'){const v=$('#at').value;if(!v)return toast('Выбери слот');at=new Date(v);if(at<new Date())return toast('Этот слот уже прошёл');}
+  if(send&&!confirm('Опубликовать «'+d.youtube.title+'» в: '+pl.map(p=>PL[p]).join(', ')+(at?' в слот '+slotName(at):' сейчас')+'?'))return;
   const n=JSON.parse(JSON.stringify(d));delete n._sha;
   n.youtube.title=val(d,'yt_title');n.youtube.description=val(d,'yt_desc');n.instagram.caption=val(d,'ig');n.tiktok.caption=val(d,'tt');
   {const th=val(d,'th').trim();if(th)n.threads={...(n.threads||{}),text:th};else if(n.threads)delete n.threads.text;}
@@ -263,9 +262,12 @@ async function write(d,send){
   }catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422)loadAll(true);}
   finally{btn.disabled=false;render();}
 }
-$('#when').addEventListener('change',()=>{const on=$('#when').value==='at';$('#at').hidden=!on;if(on&&!$('#at').value){const t=new Date(Date.now()+3600e3);t.setMinutes(0,0,0);$('#at').value=new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16);}});
+$('#when').addEventListener('change',()=>{const on=$('#when').value==='at';$('#at').hidden=!on;if(on)$('#at').replaceChildren(...slots().map(t=>el('option',{value:t.toISOString(),text:slotName(t)})));});
 // publish.yml по расписанию запускается в :07 каждого часа с 05 до 21 UTC (08:07-00:07 по Москве).
-function cronNote(t){const h=t.getUTCHours();return (h>=5&&h<21)||(h===21&&t.getUTCMinutes()<=7)?' (выйдет в течение часа после этого времени, обычно в :07)':' (ночью публикаций нет: выйдет в 08:07 по Москве)';}
+// Слоты = расписание publish.yml (cron "7 6,9,12,15,18 * * *" UTC): 09, 12, 15, 18, 21 по Москве (UTC+3). Ролик выходит в :07.
+const SLOTS_UTC=[6,9,12,15,18];
+function slots(){const out=[],now=new Date();for(let d=0;d<14;d++)for(const h of SLOTS_UTC){const t=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d,h));if(t>now)out.push(t);}return out;}
+const slotName=t=>new Date(t).toLocaleDateString('ru',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Moscow'})+', '+String((new Date(t).getUTCHours()+3)%24).padStart(2,'0')+':00 МСК';
 $('#send').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(d)write(d,true);});
 $('#save').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(d)write(d,false);});
 $('#refresh').addEventListener('click',async()=>{

@@ -263,11 +263,12 @@ async function write(d,send){
   finally{btn.disabled=false;render();}
 }
 $('#when').addEventListener('change',()=>{const on=$('#when').value==='at';$('#at').hidden=!on;if(on)$('#at').replaceChildren(...slots().map(t=>el('option',{value:t.toISOString(),text:slotName(t)})));});
-// publish.yml по расписанию запускается в :07 каждого часа с 05 до 21 UTC (08:07-00:07 по Москве).
-// Слоты = расписание publish.yml (cron "7 6,9,12,15,18 * * *" UTC): 09, 12, 15, 18, 21 по Москве (UTC+3). Ролик выходит в :07.
-const SLOTS_UTC=[6,9,12,15,18];
-function slots(){const out=[],now=new Date();for(let d=0;d<14;d++)for(const h of SLOTS_UTC){const t=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d,h));if(t>now)out.push(t);}return out;}
-const slotName=t=>new Date(t).toLocaleDateString('ru',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Moscow'})+', '+String((new Date(t).getUTCHours()+3)%24).padStart(2,'0')+':00 МСК';
+// Слоты = расписание publish.yml: 09, 12, 15, 18, 21 по Польше (Europe/Warsaw, переход на летнее время учтён). Выход в :03-:10.
+const SLOTS=[9,12,15,18,21],TZ='Europe/Warsaw';
+const tzParts=t=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric'}).formatToParts(t).filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
+function tzUTC(y,m,d,h){const want=Date.UTC(y,m,d,h);let t=want;for(let k=0;k<2;k++){const p=tzParts(new Date(t));t=want-(Date.UTC(p.year,p.month-1,p.day,p.hour)-t);}return new Date(t);}
+function slots(){const out=[],now=new Date(),p=tzParts(now);for(let d=0;d<14;d++)for(const h of SLOTS){const t=tzUTC(p.year,p.month-1,p.day+d,h);if(t>now)out.push(t);}return out;}
+const slotName=t=>new Date(t).toLocaleString('ru',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ});
 $('#send').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(d)write(d,true);});
 $('#save').addEventListener('click',()=>{const d=R.find(x=>x.id===cur);if(d)write(d,false);});
 $('#refresh').addEventListener('click',async()=>{

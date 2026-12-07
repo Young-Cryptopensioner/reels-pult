@@ -81,6 +81,19 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
 .thp .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.thp input.topic{width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .thp.chg textarea{border-color:var(--wait)}
+.dash{display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr;gap:12px;margin:16px 0 8px}@media(max-width:720px){.dash{grid-template-columns:1fr}}
+.hero{border-radius:18px;padding:18px 20px;background:linear-gradient(135deg,var(--mist),var(--pane));border:1px solid var(--line);display:grid;gap:6px;align-content:start}
+.hero .hlbl{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.06em}.hero .big{font:700 46px/1 "Space Grotesk",sans-serif}
+.hrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font:600 13px "Space Grotesk",sans-serif;padding:3px 9px;border-radius:99px;background:var(--pane);color:var(--mut)}
+.delta.up{background:var(--go);color:#fff}.delta.down{background:var(--badbg);color:var(--bad)}
+.nets{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.net{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px;position:relative;overflow:hidden}
+.net:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.net .nm{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.net .nm i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.net b{font:600 26px "Space Grotesk",sans-serif}.net small{font-size:12px;color:var(--mut)}
+.mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pane);margin-top:6px}.mix i{display:block;height:100%}
+.sect{font:600 13px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:22px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
 .kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}.kpi b{font:600 26px "Space Grotesk",sans-serif}.kpi span{color:var(--mut);font-size:14px}.kpi small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rep{display:flex;flex-direction:column;gap:2px;margin-top:8px}
@@ -369,24 +382,36 @@ function viewSt(){
   const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
   const rows=Object.entries(ST.reels).map(([id,r])=>{const t={views:sumM(r,'views'),likes:sumM(r,'likes'),comments:sumM(r,'comments'),shares:sumM(r,'shares'),saves:sumM(r,'saves')};return{id,r,...t,er:erOf(t)};});
   const mv=median(rows.map(x=>x.views)),me=median(rows.filter(x=>x.views>=50).map(x=>x.er));
-  const sig=x=>{const o=[];if(x.views>=50&&me&&x.er>=me*1.5)o.push(['ok','🔥 цепляет','ER в 1,5 раза выше среднего: тема заходит, делать ещё']);
-    if(mv&&x.views>=mv*2&&x.views>=100)o.push(['info','📈 охват','Просмотров вдвое больше обычного: алгоритм раздаёт']);
+  // Значки по сравнению с остальными роликами. Лидер всегда получает значок, иначе он «пропадает», когда растут остальные.
+  const topV=rows.slice().sort((a,b)=>b.views-a.views)[0],topE=rows.filter(x=>x.views>=50).sort((a,b)=>b.er-a.er)[0];
+  const sig=x=>{const o=[];
+    if(x.views>=50&&me&&(x.er>=me*1.3||x===topE))o.push(['ok','🔥 цепляет',x===topE?'Лучший ER среди роликов: тема заходит, делать ещё':'ER на 30%+ выше среднего: тема заходит, делать ещё']);
+    if(x.views>=100&&mv&&(x.views>=mv*1.5||x===topV))o.push(['info','📈 охват',x===topV?'Больше всех просмотров: алгоритм раздаёт':'Просмотров в 1,5 раза больше обычного: алгоритм раздаёт']);
     if(x.views>=100&&me&&x.er<me*0.5)o.push(['bad','🥶 не цепляет','Смотрят, но не реагируют: слабый хук или CTA']);return o;};
   for(const d of R){if(!ST.reels[d.id]&&((d.published||{}).platforms||[]).length)rows.push({id:d.id,r:{},views:0,likes:0,comments:0,shares:0,saves:0,er:null,manual:true});}
   const sortBy=viewSt.sort||'views';rows.sort((a,b)=>(b[sortBy]||0)-(a[sortBy]||0));
   const best=k=>rows.slice().sort((a,b)=>(b[k]||0)-(a[k]||0))[0];
   const card=(n,t,sub)=>el('div',{cls:'kpi'},el('b',{text:n}),el('span',{text:t}),sub?el('small',{text:sub}):null);
   const bv=best('views'),be=rows.filter(x=>x.views>=50).sort((a,b)=>b.er-a.er)[0];
-  const kpis=el('div',{cls:'kpis'},card(fmt(rows.reduce((a,x)=>a+x.views,0)),'просмотров всего'),card(pct(me||null),'средний ER','лайки+комменты+репосты+сохранения / просмотры'),
-    bv?card(fmt(bv.views),'лидер по охвату',bv.id.slice(0,3)+' · '+title(bv.id)):null,be?card(pct(be.er),'лидер по ER',be.id.slice(0,3)+' · '+title(be.id)):null);
-  const F=ST.followers||{},fsum=o=>Object.values(o||{}).reduce((a,v)=>a+v,0),sg=n=>(n>0?'+':'')+fmt(n);
-  const fnet=p=>{const n=(F.now||{})[p];if(n==null)return null;const t=(F.today||{})[p],y=(F.yesterday||{})[p];
-    return el('span',{cls:'chip'+((t||0)>0?' ok':''),text:PL[p]+' '+fmt(n)+(y!=null?' · вчера '+sg(y):'')+(t!=null?' · сегодня '+sg(t):'')});};
-  const subsBox=Object.keys(F.now||{}).length?el('div',{cls:'kpis'},
-    card(fmt(fsum(F.now)),'подписчиков сейчас','во всех сетях'),
-    card(Object.keys(F.yesterday||{}).length?sg(fsum(F.yesterday)):'·','за вчера',F.yesterday_date?F.yesterday_date.split('-').reverse().slice(0,2).join('.'):'считаем с '+(F.since||'').split('-').reverse().slice(0,2).join('.')),
-    card(Object.keys(F.today||{}).length?sg(fsum(F.today)):'·','сегодня','с конца вчерашнего дня')):null;
-  const subsNets=subsBox?el('div',{cls:'chips',style:'margin:0 0 14px'},...PLS.map(fnet)):null;
+  const NC={youtube:'#ff0033',tiktok:'#00b2b8',instagram:'#e1306c',threads:'light-dark(#111,#eee)'};
+  const F=ST.followers||{},fsum=o=>Object.values(o||{}).reduce((a,v)=>a+v,0),sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+  const dl=(n,t)=>n==null?null:el('span',{cls:'delta'+(n>0?' up':n<0?' down':''),text:(n>0?'▲ ':n<0?'▼ ':'')+sg(n)+' '+t});
+  const has=o=>Object.keys(o||{}).length>0,dd=x=>(x||'').split('-').reverse().slice(0,2).join('.');
+  const subsBox=has(F.now)?el('div',{cls:'dash'},
+    el('div',{cls:'hero'},el('span',{cls:'hlbl',text:'Подписчики'}),el('span',{cls:'big',text:fmt(fsum(F.now))}),
+      el('div',{cls:'hrow'},has(F.today)?dl(fsum(F.today),'сегодня'):el('span',{cls:'delta',text:'сегодня: считаем с конца вчерашнего дня'}),
+        has(F.yesterday)?dl(fsum(F.yesterday),'вчера'):el('span',{cls:'delta',text:'вчера: появится '+(F.since?'после '+dd(F.since):'завтра')}))),
+    el('div',{cls:'nets'},...PLS.filter(p=>(F.now||{})[p]!=null).map(p=>el('div',{cls:'net',style:'--c:'+NC[p]},
+      el('span',{cls:'nm'},el('i'),document.createTextNode(PL[p])),el('b',{text:fmt(F.now[p])}),
+      el('div',{cls:'hrow'},dl((F.today||{})[p],'сегодня'),dl((F.yesterday||{})[p],'вчера')))))):null;
+  const netV=p=>rows.reduce((a,x)=>a+(((x.r[p]||{}).views)||0),0),totV=rows.reduce((a,x)=>a+x.views,0);
+  const viewsHero=el('div',{cls:'hero',style:'background:linear-gradient(135deg,var(--infobg),var(--pane))'},el('span',{cls:'hlbl',text:'Просмотры'}),el('span',{cls:'big',text:fmt(totV)}),
+    el('div',{cls:'mix'},...PLS.map(p=>el('i',{title:PL[p]+': '+fmt(netV(p)),style:'width:'+(totV?netV(p)/totV*100:0).toFixed(1)+'%;background:'+NC[p]}))),
+    el('div',{cls:'hrow'},...PLS.filter(p=>netV(p)>0).map(p=>el('span',{cls:'delta',style:'background:transparent;padding:0'},el('i',{style:'width:8px;height:8px;border-radius:50%;background:'+NC[p]}),document.createTextNode(PL[p]+' '+fmt(netV(p)))))));
+  const kpis=el('div',{cls:'dash'},viewsHero,el('div',{cls:'nets'},
+    el('div',{cls:'net',style:'--c:var(--go)'},el('span',{cls:'nm',text:'Средний ER'}),el('b',{text:pct(me||null)}),el('small',{text:'реакций на 100 просмотров'})),
+    bv?el('div',{cls:'net',style:'--c:var(--info)'},el('span',{cls:'nm',text:'👑 Лидер по охвату'}),el('b',{text:fmt(bv.views)}),el('small',{text:bv.id.slice(0,3)+' · '+title(bv.id)})):null,
+    be?el('div',{cls:'net',style:'--c:#f59e0b'},el('span',{cls:'nm',text:'🔥 Лидер по ER'}),el('b',{text:pct(be.er)}),el('small',{text:be.id.slice(0,3)+' · '+title(be.id)})):null));
   const th=(k,t)=>el('button',{cls:'sorth'+(sortBy===k?' on':''),text:t,onclick:()=>{viewSt.sort=k;viewSt();}});
   const netc=(r,p)=>{const m=r[p];if(!m)return null;if(m.err)return el('span',{cls:'chip bad',title:m.err,text:PL[p]+': нет доступа'});
     const t=PL[p]+' 👁 '+fmt(m.views)+(erOf(m)!=null?' · '+pct(erOf(m)):'');return m.url&&/^https:\/\//.test(m.url)?el('a',{cls:'chip',href:m.url,target:'_blank',rel:'noopener',text:t}):el('span',{cls:'chip',text:t});};
@@ -403,8 +428,8 @@ function viewSt(){
   const thl=el('div',{cls:'rep'},...thp.map(({k,m,er})=>el('div',{cls:'rr th'},el('b',{text:k}),el('span',{cls:'tx',text:m.text||''}),
     el('b',{cls:'n',text:fmt(m.views)}),el('b',{cls:'n',text:pct(er)}),el('span',{cls:'n',text:fmt(m.likes)}),el('span',{cls:'n',text:fmt(m.comments)}),
     m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',text:'открыть'}):el('span'))));
-  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,subsNets,kpis,
-    el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER в 1,5 раза выше среднего, тему стоит повторять. 📈 охват: просмотров вдвое больше обычного. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
+  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,kpis,
+    el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER на 30% выше среднего или лучший ER, тему стоит повторять. 📈 охват: просмотров в 1,5 раза больше обычного или больше всех. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
     tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),thp.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
     (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null);
 }

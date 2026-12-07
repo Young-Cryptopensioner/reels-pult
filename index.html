@@ -109,7 +109,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
   <label class="tg" id="tg-instagram"><input type="checkbox" value="instagram">Instagram</label>
   <label class="tg" id="tg-tiktok"><input type="checkbox" value="tiktok">TikTok</label>
   <label class="tg" id="tg-threads"><input type="checkbox" value="threads">Threads</label>
-  <label class="tg">Когда <select id="when" class="btn"><option value="now">сейчас</option><option value="at">в слот</option></select></label>
+  <label class="tg">Когда <select id="when" class="btn"><option value="now">сейчас</option><option value="at">в выбранное окно</option></select></label>
   <select id="at" class="btn" hidden aria-label="Слот публикации"></select>
   <span class="sp"></span>
   <button class="btn" id="save">Сохранить тексты</button>
@@ -247,7 +247,7 @@ function viewReel(){
   const sel=el('select',{cls:'btn',style:'flex:1;min-width:0','aria-label':'Ролик',onchange:e=>{location.hash='reel-'+e.target.value;}},...R.slice().reverse().map(x=>el('option',{value:x.id,text:x.id.slice(0,3)+' · '+x.youtube.title+' · '+overall(x)[1]})));sel.value=d.id;
   const i=R.indexOf(d),go=n=>{const x=R[(i+n+R.length)%R.length];location.hash='reel-'+x.id;};
   $('#main').replaceChildren(
-    el('div',{cls:'top'},el('div',{style:'display:flex;gap:8px;flex:1;min-width:0'},el('button',{cls:'btn',text:'‹','aria-label':'Предыдущий',onclick:()=>go(1)}),sel,el('button',{cls:'btn',text:'›','aria-label':'Следующий',onclick:()=>go(-1)}))),
+    el('div',{cls:'top'},el('div',{style:'display:flex;gap:8px;flex:1;min-width:0'},el('button',{cls:'btn',text:'‹','aria-label':'Предыдущий',onclick:()=>go(-1)}),sel,el('button',{cls:'btn',text:'›','aria-label':'Следующий',onclick:()=>go(1)}))),
     el('h2',{text:d.youtube.title,style:'margin-top:14px'}),
     el('div',{cls:'meta',text:d.id+' · '+(d.rubric||'')+(d.keyword?' · кодовое слово '+d.keyword:'')+' · '+t}),
     el('div',{cls:'netstat'},...PLS.map(p=>{const s=net(d,p);return el('div',{cls:'ns '+s.k},el('b',{text:PL[p]+': '+s.t}),s.note?el('div',{cls:'note',text:s.note}):null,s.url?el('a',{href:s.url,target:'_blank',rel:'noopener',text:'Открыть пост'}):null);})),
@@ -262,7 +262,8 @@ async function write(d,send,forceAt){
   const errs=check(d);if(Object.keys(errs).length){toast('Исправь: '+Object.values(errs)[0]);render();return;}
   const pl=[...document.querySelectorAll('.bar .tg input[value]')].filter(c=>c.checked&&!c.disabled).map(c=>c.value);
   if(send&&!pl.length)return toast('Отметь хотя бы одну сеть');
-  let at=forceAt||null;if(send&&!forceAt&&$('#when').value==='at'){const v=$('#at').value;if(!v)return toast('Выбери слот');at=new Date(v);if(at<new Date())return toast('Этот слот уже прошёл');}
+  let at=forceAt||null;if(send&&!forceAt&&$('#when').value==='at'){const v=$('#at').value;if(!v)return toast('Выбери слот');at=new Date(v);if(at<new Date())return toast('Этот слот уже прошёл');
+    const clash=R.find(x=>x.id!==d.id&&x.status==='approved'&&(x.send||{}).at&&slotName(x.send.at)===slotName(at));if(clash)return toast('Это окно уже занято: '+clash.id.slice(0,3));}
   if(send&&!confirm('Опубликовать «'+d.youtube.title+'» в: '+pl.map(p=>PL[p]).join(', ')+(at?' в слот '+slotName(at):' сейчас')+'?'))return;
   const n=JSON.parse(JSON.stringify(d));delete n._sha;
   n.youtube.title=val(d,'yt_title');n.youtube.description=val(d,'yt_desc');n.instagram.caption=val(d,'ig');n.tiktok.caption=val(d,'tt');
@@ -279,7 +280,12 @@ async function write(d,send,forceAt){
   }catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422)loadAll(true);}
   finally{btn.disabled=false;render();}
 }
-$('#when').addEventListener('change',()=>{const on=$('#when').value==='at';$('#at').hidden=!on;if(on)$('#at').replaceChildren(...slots().map(t=>el('option',{value:t.toISOString(),text:slotName(t)})));});
+// Окна: занятые другим одобренным роликом подписаны и недоступны, по умолчанию выбрано ближайшее свободное.
+function slotOptions(){const busy={};for(const x of R)if(x.id!==cur&&x.status==='approved'&&(x.send||{}).at)busy[slotName(x.send.at)]=x.id.slice(0,3);
+  const free=slots().find(t=>!busy[slotName(t)]);
+  $('#at').replaceChildren(...slots().map(t=>{const b=busy[slotName(t)];return el('option',{value:t.toISOString(),disabled:b?'':null,text:slotName(t)+(b?' · занято '+b:' · свободно')});}));
+  if(free)$('#at').value=free.toISOString();}
+$('#when').addEventListener('change',()=>{const on=$('#when').value==='at';$('#at').hidden=!on;if(on)slotOptions();});
 // Слоты = расписание publish.yml: 09, 12, 15, 18, 21 по Польше (Europe/Warsaw, переход на летнее время учтён). Выход в :03-:10.
 const SLOTS=[9,12,15,18,21],TZ='Europe/Warsaw';
 const tzParts=t=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric'}).formatToParts(t).filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
@@ -366,6 +372,7 @@ function viewSt(){
   const sig=x=>{const o=[];if(x.views>=50&&me&&x.er>=me*1.5)o.push(['ok','🔥 цепляет','ER в 1,5 раза выше среднего: тема заходит, делать ещё']);
     if(mv&&x.views>=mv*2&&x.views>=100)o.push(['info','📈 охват','Просмотров вдвое больше обычного: алгоритм раздаёт']);
     if(x.views>=100&&me&&x.er<me*0.5)o.push(['bad','🥶 не цепляет','Смотрят, но не реагируют: слабый хук или CTA']);return o;};
+  for(const d of R){if(!ST.reels[d.id]&&((d.published||{}).platforms||[]).length)rows.push({id:d.id,r:{},views:0,likes:0,comments:0,shares:0,saves:0,er:null,manual:true});}
   const sortBy=viewSt.sort||'views';rows.sort((a,b)=>(b[sortBy]||0)-(a[sortBy]||0));
   const best=k=>rows.slice().sort((a,b)=>(b[k]||0)-(a[k]||0))[0];
   const card=(n,t,sub)=>el('div',{cls:'kpi'},el('b',{text:n}),el('span',{text:t}),sub?el('small',{text:sub}):null);
@@ -379,7 +386,7 @@ function viewSt(){
   const tbl=el('div',{cls:'rep'},el('div',{cls:'rr head'},el('span'),el('span',{text:'Ролик'}),th('views','👁 Просм.'),th('er','ER'),th('likes','♥'),th('comments','💬'),th('shares','↗'),th('saves','🔖')),
     ...rows.map(x=>el('div',{cls:'rr'},coverImg(x.id),el('div',{},el('a',{cls:'t',href:'#reel-'+x.id,text:x.id.slice(0,3)+' · '+title(x.id)}),
         el('div',{cls:'bar0'},el('i',{style:'width:'+(x.views/maxV*100).toFixed(1)+'%'})),
-        el('div',{cls:'chips'},...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),...PLS.map(p=>netc(x.r,p)))),
+        el('div',{cls:'chips'},x.manual?el('span',{cls:'chip',title:'Ролик выложен вручную: у системы нет ссылок на посты, цифры смотри в самих соцсетях',text:'выложен вручную, цифр нет'}):null,...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),...PLS.map(p=>netc(x.r,p)))),
       el('b',{cls:'n',text:fmt(x.views)}),el('b',{cls:'n'+(me&&x.er>=me*1.5&&x.views>=50?' hot':''),text:pct(x.er)}),
       el('span',{cls:'n',text:fmt(x.likes)}),el('span',{cls:'n',text:fmt(x.comments)}),el('span',{cls:'n',text:fmt(x.shares)}),el('span',{cls:'n',text:fmt(x.saves)}))));
   const thp=Object.entries(ST.threads||{}).map(([k,m])=>({k,m,er:erOf(m)})).sort((a,b)=>(b.m.views||0)-(a.m.views||0));

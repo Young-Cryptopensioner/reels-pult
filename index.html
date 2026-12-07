@@ -379,6 +379,14 @@ function viewSt(){
   const bv=best('views'),be=rows.filter(x=>x.views>=50).sort((a,b)=>b.er-a.er)[0];
   const kpis=el('div',{cls:'kpis'},card(fmt(rows.reduce((a,x)=>a+x.views,0)),'просмотров всего'),card(pct(me||null),'средний ER','лайки+комменты+репосты+сохранения / просмотры'),
     bv?card(fmt(bv.views),'лидер по охвату',bv.id.slice(0,3)+' · '+title(bv.id)):null,be?card(pct(be.er),'лидер по ER',be.id.slice(0,3)+' · '+title(be.id)):null);
+  const F=ST.followers||{},fsum=o=>Object.values(o||{}).reduce((a,v)=>a+v,0),sg=n=>(n>0?'+':'')+fmt(n);
+  const fnet=p=>{const n=(F.now||{})[p];if(n==null)return null;const t=(F.today||{})[p],y=(F.yesterday||{})[p];
+    return el('span',{cls:'chip'+((t||0)>0?' ok':''),text:PL[p]+' '+fmt(n)+(y!=null?' · вчера '+sg(y):'')+(t!=null?' · сегодня '+sg(t):'')});};
+  const subsBox=Object.keys(F.now||{}).length?el('div',{cls:'kpis'},
+    card(fmt(fsum(F.now)),'подписчиков сейчас','во всех сетях'),
+    card(Object.keys(F.yesterday||{}).length?sg(fsum(F.yesterday)):'·','за вчера',F.yesterday_date?F.yesterday_date.split('-').reverse().slice(0,2).join('.'):'считаем с '+(F.since||'').split('-').reverse().slice(0,2).join('.')),
+    card(Object.keys(F.today||{}).length?sg(fsum(F.today)):'·','сегодня','с конца вчерашнего дня')):null;
+  const subsNets=subsBox?el('div',{cls:'chips',style:'margin:0 0 14px'},...PLS.map(fnet)):null;
   const th=(k,t)=>el('button',{cls:'sorth'+(sortBy===k?' on':''),text:t,onclick:()=>{viewSt.sort=k;viewSt();}});
   const netc=(r,p)=>{const m=r[p];if(!m)return null;if(m.err)return el('span',{cls:'chip bad',title:m.err,text:PL[p]+': нет доступа'});
     const t=PL[p]+' 👁 '+fmt(m.views)+(erOf(m)!=null?' · '+pct(erOf(m)):'');return m.url&&/^https:\/\//.test(m.url)?el('a',{cls:'chip',href:m.url,target:'_blank',rel:'noopener',text:t}):el('span',{cls:'chip',text:t});};
@@ -388,14 +396,14 @@ function viewSt(){
   const tbl=el('div',{cls:'rep'},el('div',{cls:'rr head'},el('span'),el('span',{text:'Ролик'}),th('views','👁 Просм.'),th('er','ER'),th('likes','♥'),th('comments','💬'),th('shares','↗'),th('saves','🔖')),
     ...rows.map(x=>el('div',{cls:'rr'},coverImg(x.id),el('div',{},el('a',{cls:'t',href:'#reel-'+x.id,text:x.id.slice(0,3)+' · '+title(x.id)}),
         el('div',{cls:'bar0'},el('i',{style:'width:'+(x.views/maxV*100).toFixed(1)+'%'})),
-        el('div',{cls:'chips'},fresh(x)?el('span',{cls:'chip',title:'YouTube, TikTok и Threads отдают просмотры с задержкой в несколько часов. Нули у свежего ролика это норма, цифры подтянутся сами при следующих запусках.',text:'⏳ свежий, цифры ещё собираются'}):null,x.manual?el('span',{cls:'chip',title:'Ролик выложен вручную: у системы нет ссылок на посты, цифры смотри в самих соцсетях',text:'выложен вручную, цифр нет'}):null,...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),...PLS.map(p=>netc(x.r,p)))),
+        el('div',{cls:'chips'},fresh(x)?el('span',{cls:'chip',title:'YouTube, TikTok и Threads отдают просмотры с задержкой в несколько часов. Нули у свежего ролика это норма, цифры подтянутся сами при следующих запусках.',text:'⏳ свежий, цифры ещё собираются'}):null,x.manual?el('span',{cls:'chip',title:'Ролик выложен вручную: у системы нет ссылок на посты, цифры смотри в самих соцсетях',text:'выложен вручную, цифр нет'}):null,...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),((x.r.youtube||{}).subs||0)>0?el('span',{cls:'chip ok',title:'Столько подписчиков на YouTube пришло с этого ролика (YouTube отдаёт с задержкой 2-3 дня)',text:'👤 +'+x.r.youtube.subs+' подписч. YouTube'}):null,...PLS.map(p=>netc(x.r,p)))),
       el('b',{cls:'n',text:fmt(x.views)}),el('b',{cls:'n'+(me&&x.er>=me*1.5&&x.views>=50?' hot':''),text:pct(x.er)}),
       el('span',{cls:'n',text:fmt(x.likes)}),el('span',{cls:'n',text:fmt(x.comments)}),el('span',{cls:'n',text:fmt(x.shares)}),el('span',{cls:'n',text:fmt(x.saves)}))));
   const thp=Object.entries(ST.threads||{}).map(([k,m])=>({k,m,er:erOf(m)})).sort((a,b)=>(b.m.views||0)-(a.m.views||0));
   const thl=el('div',{cls:'rep'},...thp.map(({k,m,er})=>el('div',{cls:'rr th'},el('b',{text:k}),el('span',{cls:'tx',text:m.text||''}),
     el('b',{cls:'n',text:fmt(m.views)}),el('b',{cls:'n',text:pct(er)}),el('span',{cls:'n',text:fmt(m.likes)}),el('span',{cls:'n',text:fmt(m.comments)}),
     m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',text:'открыть'}):el('span'))));
-  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),kpis,
+  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,subsNets,kpis,
     el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER в 1,5 раза выше среднего, тему стоит повторять. 📈 охват: просмотров вдвое больше обычного. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
     tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),thp.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
     (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null);

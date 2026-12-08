@@ -97,6 +97,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .net .nm{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.net .nm i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .net b{font:600 26px "Space Grotesk",sans-serif}.net small{font-size:12px;color:var(--mut)}
 .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pane);margin-top:6px}.mix i{display:block;height:100%}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:var(--pane);margin:4px 0 6px}.seg a{padding:7px 14px;border-radius:99px;color:var(--mut);text-decoration:none;font-size:14px}.seg a[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}
 .dyn{margin:18px 0 8px}.ch-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ch-top h3{margin:0}.per{display:flex;gap:10px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px}
 .chart{border:1px solid var(--line);border-radius:14px;padding:12px 14px}.ch-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}.ch-h small{color:var(--mut);font-size:12px}
@@ -427,7 +428,7 @@ function dyn(){
   const tl=Object.entries(top).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
   const pb=n=>el('button',{cls:'sorth'+(per===n?' on':''),text:n===999?'всё':n+' дн.',onclick:()=>{dyn.per=n;viewSt();}});
-  return el('section',{cls:'dyn'},el('div',{cls:'ch-top'},el('h3',{text:'Динамика по дням'}),el('div',{cls:'per'},pb(7),pb(14),pb(30),pb(999))),
+  return el('section',{cls:'dyn'},el('div',{cls:'ch-top'},el('span',{cls:'note',text:'Сколько добавилось за каждый день. Период:'}),el('div',{cls:'per'},pb(7),pb(14),pb(30),pb(999))),
     el('div',{cls:'charts'},chart('Новые просмотры за день',VS,'все ролики, все сети'),chart('Новые подписчики за день',FS,'цвет = сеть'),
       chart('YouTube: подписчики с роликов по дням',YS,'YouTube Analytics, задержка 2-3 дня'),
       el('div',{cls:'chart'},el('div',{cls:'ch-h'},el('b',{text:'Кто привёл подписчиков на YouTube'}),el('small',{text:'за всё время'})),
@@ -492,15 +493,16 @@ function viewSt(){
   const thl=el('div',{cls:'rep'},...thp.map(({k,m,er})=>el('div',{cls:'rr th'},el('b',{text:k}),el('span',{cls:'tx',text:m.text||''}),
     el('b',{cls:'n',text:fmt(m.views)}),el('b',{cls:'n',text:pct(er)}),el('span',{cls:'n',text:fmt(m.likes)}),el('span',{cls:'n',text:fmt(m.comments)}),
     m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',text:'открыть'}):el('span'))));
-  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,kpis,dyn(),
+  const dynOn=location.hash==='#stats-dyn',seg=el('div',{cls:'seg'},el('a',{href:'#stats','aria-current':dynOn?'false':'page',text:'Ролики и цифры'}),el('a',{href:'#stats-dyn','aria-current':dynOn?'page':'false',text:'📈 Динамика по дням'}));
+  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,seg,...(location.hash==='#stats-dyn'?[dyn()]:[kpis,
     el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER на 30% выше среднего или лучший ER, тему стоит повторять. 📈 охват: просмотров в 1,5 раза больше обычного или больше всех. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
     tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),thp.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
-    (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null);
+    (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null]));
 }
 
 // ---------- маршрут, ключ, автообновление ----------
 function render(){
-  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads',st=h==='stats';if(h.startsWith('reel-'))cur=h.slice(5);
+  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads',st=h.startsWith('stats');if(h.startsWith('reel-'))cur=h.slice(5);
   $('#t-list').setAttribute('aria-current',reel||th||st?'false':'page');$('#t-st').setAttribute('aria-current',st?'page':'false');$('#t-reel').setAttribute('aria-current',reel?'page':'false');$('#t-th').setAttribute('aria-current',th?'page':'false');
   $('#t-reel').href='#reel'+(cur?'-'+cur:'');
   if(!R.length)return;

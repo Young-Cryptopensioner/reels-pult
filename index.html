@@ -321,6 +321,7 @@ function coverBox(d){
   return el('div',{cls:'cover'},el('b',{text:'Обложка: '+fmt(cs)}),
     el('button',{cls:'btn',text:'🎯 Этот кадр сделать обложкой',onclick:pick}),
     cs!=null?el('button',{cls:'lnk',text:'Сбросить',onclick:()=>setCover(d,null)}):null,shot,
+    d.cover_img?el('div',{cls:'note',style:'flex-basis:100%;color:var(--go)',text:'Своя картинка-обложка: '+Object.entries(d.cover_img).map(([p,f])=>PL[p]+' '+f.split('/').pop()).join(', ')+' (важнее выбранного кадра)'+(d.cover_test?'. '+d.cover_test:'')}):null,
     el('div',{cls:'note',text:'Встанет в Instagram и TikTok при публикации. YouTube Shorts и Threads свою обложку по API не принимают.'}));
 }
 async function setCover(d,t){

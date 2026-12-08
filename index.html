@@ -116,7 +116,8 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .vn{display:grid;grid-template-columns:14px 1fr auto;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.vn i{font-style:normal;color:var(--go);font-weight:600}.vn.bad{color:var(--bad)}.vl{color:inherit;text-decoration:none}.vl:hover .vn span{text-decoration:underline}
 .rr.head{color:var(--mut);font-size:13px}.rr.head:hover{background:none}.rr .t{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none}
 .rr .n{text-align:right;font-variant-numeric:tabular-nums}.rr .n.hot{color:var(--go)}.rr img{width:48px;height:85px;object-fit:cover;border-radius:7px;background:var(--pane)}
-.rr.th{grid-template-columns:56px minmax(0,1fr) repeat(4,64px) 70px}.rr .tx{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.when{font-size:12px;color:var(--mut);margin-top:2px}
+.rr.th{grid-template-columns:96px minmax(0,1fr) repeat(4,64px) 70px}.rr .tx{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sorth{border:0;background:none;color:var(--mut);text-align:right;padding:4px 0;font-size:13px}.sorth.on{color:var(--ink);font-weight:600}
 .bar0{height:6px;border-radius:3px;background:var(--pane);margin:6px 0}.bar0 i{display:block;height:100%;border-radius:3px;background:var(--go)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -434,6 +435,10 @@ function dyn(){
       el('div',{cls:'chart'},el('div',{cls:'ch-h'},el('b',{text:'Кто привёл подписчиков на YouTube'}),el('small',{text:'за всё время'})),
         tl.length?el('ol',{cls:'toplist'},...tl.map(([r,v])=>el('li',{},el('a',{href:'#reel-'+r,text:r.slice(0,3)+' · '+title(r)}),el('b',{text:'+'+v})))):el('p',{cls:'note',text:'YouTube ещё не отдал цифры (задержка 2-3 дня и дневной лимит запросов).'}))));
 }
+// Дата и время публикации коротко: «вс 7 дек, 23:41» по Польше. В uploaded.at бывает «2026-12-07 22:41 UTC» или «2026-12-05».
+const pdate=a=>{if(!a)return 0;const t=Date.parse(/^\d{4}-\d\d-\d\d$/.test(a)?a+'T12:00Z':a.replace(' UTC','Z').replace(' ','T'));return isNaN(t)?0:t;};
+const shortAt=a=>{const t=pdate(a);if(!t)return '';const o={timeZone:TZ,weekday:'short',day:'numeric',month:'short'};if(!/^\d{4}-\d\d-\d\d$/.test(a)){o.hour='2-digit';o.minute='2-digit';}return new Date(t).toLocaleString('ru',o);};
+const reelAt=id=>{const d=R.find(x=>x.id===id);if(!d)return '';const a=Object.values(d.uploaded||{}).map(u=>u.at).filter(Boolean).sort((x,y)=>pdate(x)-pdate(y))[0]||(d.published||{}).date||'';return a?'вышел '+shortAt(a):'';};
 function viewSt(){
   $('#bar').hidden=true;
   if(!ST){$('#main').replaceChildren(el('h2',{text:'Отчёт'}),el('p',{cls:'note',text:'Данных пока нет: соберутся при ближайшем запуске публикации (слоты 09-21) или по кнопке «Обновить статусы».'}));return;}
@@ -484,20 +489,27 @@ function viewSt(){
         return m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',cls:'vl'},row):row;}),
       ...PLS.filter(p=>(x.r[p]||{}).err).map(p=>el('div',{cls:'vn bad',title:x.r[p].err},ni(p),el('span',{text:'нет доступа'}))));};
   const tbl=el('div',{cls:'rep'},el('div',{cls:'rr head'},el('span'),el('span',{text:'Ролик'}),th('views','👁 Просмотры'),th('er','ER'),th('likes','♥'),th('comments','💬'),th('shares','↗'),th('saves','🔖')),
-    ...rows.map(x=>el('div',{cls:'rr'},coverImg(x.id),el('div',{},el('a',{cls:'t',href:'#reel-'+x.id,text:x.id.slice(0,3)+' · '+title(x.id)}),
+    ...rows.map(x=>el('div',{cls:'rr'},coverImg(x.id),el('div',{},el('a',{cls:'t',href:'#reel-'+x.id,text:x.id.slice(0,3)+' · '+title(x.id)}),el('div',{cls:'when',text:reelAt(x.id)}),
         el('div',{cls:'bar0'},el('i',{style:'width:'+(x.views/maxV*100).toFixed(1)+'%'})),
         el('div',{cls:'chips'},fresh(x)?el('span',{cls:'chip',title:'YouTube, TikTok и Threads отдают просмотры с задержкой в несколько часов. Нули у свежего ролика это норма, цифры подтянутся сами при следующих запусках.',text:'⏳ свежий, цифры ещё собираются'}):null,x.manual?el('span',{cls:'chip',title:'Ролик выложен вручную: у системы нет ссылок на посты, цифры смотри в самих соцсетях',text:'выложен вручную, цифр нет'}):null,...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),((x.r.youtube||{}).subs||0)>0?el('span',{cls:'chip ok',title:'Столько подписчиков на YouTube пришло с этого ролика (YouTube отдаёт с задержкой 2-3 дня)',text:'👤 +'+x.r.youtube.subs+' подписч. YouTube'}):null)),
       el('div',{cls:'n cv'},vcell(x)),el('b',{cls:'n'+(me&&x.er>=me*1.5&&x.views>=50?' hot':''),text:pct(x.er)}),
       el('span',{cls:'n',text:fmt(x.likes)}),el('span',{cls:'n',text:fmt(x.comments)}),el('span',{cls:'n',text:fmt(x.shares)}),el('span',{cls:'n',text:fmt(x.saves)}))));
-  const thp=Object.entries(ST.threads||{}).map(([k,m])=>({k,m,er:erOf(m)})).sort((a,b)=>(b.m.views||0)-(a.m.views||0));
-  const thl=el('div',{cls:'rep'},...thp.map(({k,m,er})=>el('div',{cls:'rr th'},el('b',{text:k}),el('span',{cls:'tx',text:m.text||''}),
+  const thAt=k=>{const m=(ST.threads||{})[k]||{};if(m.at)return m.at;for(const t of TH)for(const x of t.posts||[])if(x.key===k)return (x.uploaded||{}).at||'';return '';};
+  const thPer=viewSt.thPer||'all',thSort=viewSt.thSort||'date',now=Date.now(),lim={d1:864e5,d7:7*864e5,d30:30*864e5}[thPer];
+  const thp=Object.entries(ST.threads||{}).map(([k,m])=>({k,m,er:erOf(m),at:thAt(k)})).filter(x=>!lim||(pdate(x.at)&&now-pdate(x.at)<=lim))
+    .sort((a,b)=>thSort==='date'?(pdate(b.at)||0)-(pdate(a.at)||0):(b.m[thSort]||0)-(a.m[thSort]||0));
+  const tb=(k,t,cur,set)=>el('button',{cls:'sorth'+(cur===k?' on':''),text:t,onclick:()=>{set(k);viewSt();}});
+  const thBar=el('div',{cls:'ch-top',style:'margin:28px 0 6px'},el('h2',{text:'Текстовые посты Threads',style:'margin:0'}),
+    el('div',{cls:'per'},el('span',{cls:'note',text:'Период:'}),...[['d1','сутки'],['d7','7 дн.'],['d30','30 дн.'],['all','всё']].map(([k,t])=>tb(k,t,thPer,v=>viewSt.thPer=v)),
+      el('span',{cls:'note',text:' Сортировка:'}),...[['date','новые'],['views','просмотры'],['likes','лайки']].map(([k,t])=>tb(k,t,thSort,v=>viewSt.thSort=v))));
+  const thl=el('div',{cls:'rep'},...thp.map(({k,m,er,at})=>el('div',{cls:'rr th'},el('div',{},el('b',{text:k}),el('div',{cls:'when',text:shortAt(at)})),el('span',{cls:'tx',text:m.text||''}),
     el('b',{cls:'n',text:fmt(m.views)}),el('b',{cls:'n',text:pct(er)}),el('span',{cls:'n',text:fmt(m.likes)}),el('span',{cls:'n',text:fmt(m.comments)}),
     m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',text:'открыть'}):el('span'))));
   const dynOn=location.hash==='#stats-dyn',seg=el('div',{cls:'seg'},el('a',{href:'#stats','aria-current':dynOn?'false':'page',text:'Ролики и цифры'}),el('a',{href:'#stats-dyn','aria-current':dynOn?'page':'false',text:'📈 Динамика по дням'}));
   $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,seg,...(location.hash==='#stats-dyn'?[dyn()]:[kpis,
     el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER на 30% выше среднего или лучший ER, тему стоит повторять. 📈 охват: просмотров в 1,5 раза больше обычного или больше всех. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
-    tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),thp.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
-    (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null]));
+    tbl,thBar,thp.length?thl:el('p',{cls:'note',text:Object.keys(ST.threads||{}).length?'За этот период постов нет.':'Пока ни один не вышел.'}),
+    (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null].filter(Boolean)));
 }
 
 // ---------- маршрут, ключ, автообновление ----------

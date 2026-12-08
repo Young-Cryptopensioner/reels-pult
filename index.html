@@ -97,18 +97,29 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .net .nm{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.net .nm i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .net b{font:600 26px "Space Grotesk",sans-serif}.net small{font-size:12px;color:var(--mut)}
 .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pane);margin-top:6px}.mix i{display:block;height:100%}
+.dyn{margin:18px 0 8px}.ch-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ch-top h3{margin:0}.per{display:flex;gap:10px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px}
+.chart{border:1px solid var(--line);border-radius:14px;padding:12px 14px}.ch-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}.ch-h small{color:var(--mut);font-size:12px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:130px}.bc{flex:1;min-width:10px;max-width:46px;display:flex;flex-direction:column;align-items:center;height:100%}
+.bc .stack{flex:1;width:100%;display:flex;flex-direction:column-reverse;justify-content:flex-start}.bc .stack i{display:block;width:100%;border-radius:3px 3px 0 0;min-height:2px}
+.bv{font:600 10px 'Space Grotesk',sans-serif;color:var(--mut);height:14px;white-space:nowrap}.bd{font-size:10px;color:var(--mut);margin-top:3px;white-space:nowrap}
+.toplist{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}.toplist li a{color:inherit}.toplist li b{float:right;color:var(--go)}
 .sect{font:600 13px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:22px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
 .kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}.kpi b{font:600 26px "Space Grotesk",sans-serif}.kpi span{color:var(--mut);font-size:14px}.kpi small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rep{display:flex;flex-direction:column;gap:2px;margin-top:8px}
-.rr{display:grid;grid-template-columns:48px minmax(0,1fr) repeat(6,64px);gap:10px;align-items:center;padding:8px;border-radius:12px}.rr:hover{background:var(--pane)}
+.rr{display:grid;grid-template-columns:48px minmax(0,1fr) 150px repeat(5,60px);gap:0 10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}.rr:hover{background:var(--pane)}
+.rr>.n{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;border-left:1px solid var(--line);padding-left:8px}.rr>.n.cv{justify-content:flex-start;background:light-dark(#f8fafc,#101512);border-left:0;border-radius:10px;padding:6px 10px}
+.rr.head{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--line)}.rr.head>.sorth{border-left:1px solid var(--line);padding-left:8px;text-align:right}
+.vc{display:grid;gap:3px;width:100%}.vt{display:flex;align-items:baseline;gap:6px}.vt b{font:600 18px 'Space Grotesk',sans-serif}.up{font:600 12px 'Space Grotesk',sans-serif;color:var(--go)}
+.vn{display:grid;grid-template-columns:14px 1fr auto;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.vn i{font-style:normal;color:var(--go);font-weight:600}.vn.bad{color:var(--bad)}.vl{color:inherit;text-decoration:none}.vl:hover .vn span{text-decoration:underline}
 .rr.head{color:var(--mut);font-size:13px}.rr.head:hover{background:none}.rr .t{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none}
 .rr .n{text-align:right;font-variant-numeric:tabular-nums}.rr .n.hot{color:var(--go)}.rr img{width:48px;height:85px;object-fit:cover;border-radius:7px;background:var(--pane)}
 .rr.th{grid-template-columns:56px minmax(0,1fr) repeat(4,64px) 70px}.rr .tx{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sorth{border:0;background:none;color:var(--mut);text-align:right;padding:4px 0;font-size:13px}.sorth.on{color:var(--ink);font-weight:600}
 .bar0{height:6px;border-radius:3px;background:var(--pane);margin:6px 0}.bar0 i{display:block;height:100%;border-radius:3px;background:var(--go)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-@media(max-width:700px){.rr{grid-template-columns:48px minmax(0,1fr) 56px 56px}.rr>:nth-child(n+5){display:none}.rr.head>:nth-child(n+5){display:none}.rr.th{grid-template-columns:48px minmax(0,1fr) 56px 56px}}
+@media(max-width:700px){.rr{grid-template-columns:48px minmax(0,1fr) 120px 52px}.rr>:nth-child(n+5){display:none}.rr.head>:nth-child(n+5){display:none}.rr.th{grid-template-columns:48px minmax(0,1fr) 56px 56px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:960px){.cols{grid-template-columns:minmax(0,1fr)}aside.log{position:static}}
 @media(max-width:700px){.row{grid-template-columns:48px minmax(0,1fr);row-gap:4px}.row .c{grid-column:2;display:flex;align-items:center}.lbl{display:inline}.row.head{display:none}
@@ -400,6 +411,28 @@ const sumM=(r,k)=>PLS.reduce((a,p)=>a+(((r[p]||{})[k])||0),0);
 const erOf=m=>{const v=m.views||0;return v>=20?((m.likes||0)+(m.comments||0)+(m.shares||0)+(m.saves||0))/v*100:null;};
 const pct=x=>x==null?'·':x.toFixed(x<10?1:0).replace('.',',')+'%';
 const median=a=>{const b=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!b.length)return 0;const m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2;};
+// Динамика: столбики «сколько добавилось за день». Период переключается, выбор запоминается.
+function dyn(){
+  const per=dyn.per||14,NC={youtube:'#ff0033',tiktok:'#00b2b8',instagram:'#e1306c',threads:'light-dark(#111,#eee)'};
+  const dd=x=>x.split('-').reverse().slice(0,2).join('.'),fmtN=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+'k':String(n);
+  const chart=(title,items,note)=>{const its=items.slice(-per),mx=Math.max(1,...its.map(i=>i.parts.reduce((a,p)=>a+Math.max(0,p.v),0)));
+    return el('div',{cls:'chart'},el('div',{cls:'ch-h'},el('b',{text:title}),note?el('small',{text:note}):null),
+      its.length?el('div',{cls:'bars'},...its.map(i=>{const t=i.parts.reduce((a,p)=>a+p.v,0);
+        return el('div',{cls:'bc',title:dd(i.day)+': '+(t>0?'+':'')+t+(i.parts.length>1?' ('+i.parts.filter(p=>p.v).map(p=>p.t+' '+(p.v>0?'+':'')+p.v).join(', ')+')':'')},
+          el('span',{cls:'bv',text:t?((t>0?'+':'')+fmtN(t)):''}),el('div',{cls:'stack'},...i.parts.filter(p=>p.v>0).map(p=>el('i',{style:'height:'+(p.v/mx*100).toFixed(1)+'%;background:'+p.c}))),el('span',{cls:'bd',text:dd(i.day)}));})):el('p',{cls:'note',text:'Данных пока мало: столбики появятся со следующего дня.'}));};
+  const VS=((ST.views_hist||{}).series||[]).filter(x=>x.gain!=null).map(x=>({day:x.day,parts:[{v:x.gain,c:'var(--info)',t:'просмотры'}]}));
+  const FS=((ST.followers||{}).series||[]).filter(x=>Object.keys(x.gain||{}).length).map(x=>({day:x.day,parts:PLS.filter(p=>p in x.gain).map(p=>({v:x.gain[p],c:NC[p],t:PL[p]}))}));
+  const YD=ST.yt_subs_days||{},YS=Object.keys(YD).sort().map(k=>({day:k,parts:[{v:Object.values(YD[k]).reduce((a,v)=>a+v,0),c:'#ff0033',t:'YouTube'}]}));
+  const top={};for(const k in YD)for(const[r,v]of Object.entries(YD[k]))top[r]=(top[r]||0)+v;
+  const tl=Object.entries(top).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
+  const pb=n=>el('button',{cls:'sorth'+(per===n?' on':''),text:n===999?'всё':n+' дн.',onclick:()=>{dyn.per=n;viewSt();}});
+  return el('section',{cls:'dyn'},el('div',{cls:'ch-top'},el('h3',{text:'Динамика по дням'}),el('div',{cls:'per'},pb(7),pb(14),pb(30),pb(999))),
+    el('div',{cls:'charts'},chart('Новые просмотры за день',VS,'все ролики, все сети'),chart('Новые подписчики за день',FS,'цвет = сеть'),
+      chart('YouTube: подписчики с роликов по дням',YS,'YouTube Analytics, задержка 2-3 дня'),
+      el('div',{cls:'chart'},el('div',{cls:'ch-h'},el('b',{text:'Кто привёл подписчиков на YouTube'}),el('small',{text:'за всё время'})),
+        tl.length?el('ol',{cls:'toplist'},...tl.map(([r,v])=>el('li',{},el('a',{href:'#reel-'+r,text:r.slice(0,3)+' · '+title(r)}),el('b',{text:'+'+v})))):el('p',{cls:'note',text:'YouTube ещё не отдал цифры (задержка 2-3 дня и дневной лимит запросов).'}))));
+}
 function viewSt(){
   $('#bar').hidden=true;
   if(!ST){$('#main').replaceChildren(el('h2',{text:'Отчёт'}),el('p',{cls:'note',text:'Данных пока нет: соберутся при ближайшем запуске публикации (слоты 09-21) или по кнопке «Обновить статусы».'}));return;}
@@ -429,7 +462,7 @@ function viewSt(){
       el('span',{cls:'nm'},el('i'),document.createTextNode(PL[p])),el('b',{text:fmt(F.now[p])}),
       el('div',{cls:'hrow'},dl((F.today||{})[p],'сегодня'),dl((F.yesterday||{})[p],'вчера')))))):null;
   const netV=p=>rows.reduce((a,x)=>a+(((x.r[p]||{}).views)||0),0),totV=rows.reduce((a,x)=>a+x.views,0);
-  const viewsHero=el('div',{cls:'hero',style:'background:linear-gradient(135deg,var(--infobg),var(--pane))'},el('span',{cls:'hlbl',text:'Просмотры'}),el('span',{cls:'big',text:fmt(totV)}),
+  const viewsHero=el('div',{cls:'hero',style:'background:linear-gradient(135deg,var(--infobg),var(--pane))'},el('span',{cls:'hlbl',text:'Просмотры'}),el('span',{cls:'big',text:fmt(totV)}),(()=>{const se=(ST.views_hist||{}).series||[],l=se[se.length-1];return l&&l.gain!=null?el('div',{cls:'hrow'},dl(l.gain,'сегодня'),se.length>2&&se[se.length-2].gain!=null?dl(se[se.length-2].gain,'вчера'):null):null;})(),
     el('div',{cls:'mix'},...PLS.map(p=>el('i',{title:PL[p]+': '+fmt(netV(p)),style:'width:'+(totV?netV(p)/totV*100:0).toFixed(1)+'%;background:'+NC[p]}))),
     el('div',{cls:'hrow'},...PLS.filter(p=>netV(p)>0).map(p=>el('span',{cls:'delta',style:'background:transparent;padding:0'},el('i',{style:'width:8px;height:8px;border-radius:50%;background:'+NC[p]}),document.createTextNode(PL[p]+' '+fmt(netV(p)))))));
   const kpis=el('div',{cls:'dash'},viewsHero,el('div',{cls:'nets'},
@@ -442,17 +475,24 @@ function viewSt(){
   const fresh=x=>{const d=R.find(y=>y.id===x.id);const a=Object.values((d&&d.uploaded)||{}).map(u=>u.at).filter(Boolean).sort()[0];
     return a&&(Date.now()-Date.parse(a.replace(' UTC','Z').replace(' ','T')))<24*3600e3&&PLS.some(p=>x.r[p]&&!x.r[p].err&&!x.r[p].views);};
   const maxV=Math.max(1,...rows.map(x=>x.views));
-  const tbl=el('div',{cls:'rep'},el('div',{cls:'rr head'},el('span'),el('span',{text:'Ролик'}),th('views','👁 Просм.'),th('er','ER'),th('likes','♥'),th('comments','💬'),th('shares','↗'),th('saves','🔖')),
+  const VH=ST.views_hist||{},SY=VH.since_yesterday||{},dsum=o=>Object.values(o||{}).reduce((a,v)=>a+v,0);
+  const ni=p=>{const i=el('span',{cls:'logo'});i.innerHTML=LOGO[p].replace(/width="22" height="22"/,'width="14" height="14"');return i;};
+  const vcell=x=>{const g=SY[x.id];const nets=PLS.filter(p=>x.r[p]&&!x.r[p].err);
+    return el('div',{cls:'vc'},el('div',{cls:'vt'},el('b',{text:fmt(x.views)}),g&&dsum(g)>0?el('span',{cls:'up',title:'со вчера',text:'+'+fmt(dsum(g))}):null),
+      ...nets.map(p=>{const m=x.r[p],gp=(g||{})[p];const row=el('div',{cls:'vn',title:PL[p]+(erOf(m)!=null?' · ER '+pct(erOf(m)):'')},ni(p),el('span',{text:fmt(m.views)}),gp>0?el('i',{text:'+'+fmt(gp)}):null);
+        return m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',cls:'vl'},row):row;}),
+      ...PLS.filter(p=>(x.r[p]||{}).err).map(p=>el('div',{cls:'vn bad',title:x.r[p].err},ni(p),el('span',{text:'нет доступа'}))));};
+  const tbl=el('div',{cls:'rep'},el('div',{cls:'rr head'},el('span'),el('span',{text:'Ролик'}),th('views','👁 Просмотры'),th('er','ER'),th('likes','♥'),th('comments','💬'),th('shares','↗'),th('saves','🔖')),
     ...rows.map(x=>el('div',{cls:'rr'},coverImg(x.id),el('div',{},el('a',{cls:'t',href:'#reel-'+x.id,text:x.id.slice(0,3)+' · '+title(x.id)}),
         el('div',{cls:'bar0'},el('i',{style:'width:'+(x.views/maxV*100).toFixed(1)+'%'})),
-        el('div',{cls:'chips'},fresh(x)?el('span',{cls:'chip',title:'YouTube, TikTok и Threads отдают просмотры с задержкой в несколько часов. Нули у свежего ролика это норма, цифры подтянутся сами при следующих запусках.',text:'⏳ свежий, цифры ещё собираются'}):null,x.manual?el('span',{cls:'chip',title:'Ролик выложен вручную: у системы нет ссылок на посты, цифры смотри в самих соцсетях',text:'выложен вручную, цифр нет'}):null,...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),((x.r.youtube||{}).subs||0)>0?el('span',{cls:'chip ok',title:'Столько подписчиков на YouTube пришло с этого ролика (YouTube отдаёт с задержкой 2-3 дня)',text:'👤 +'+x.r.youtube.subs+' подписч. YouTube'}):null,...PLS.map(p=>netc(x.r,p)))),
-      el('b',{cls:'n',text:fmt(x.views)}),el('b',{cls:'n'+(me&&x.er>=me*1.5&&x.views>=50?' hot':''),text:pct(x.er)}),
+        el('div',{cls:'chips'},fresh(x)?el('span',{cls:'chip',title:'YouTube, TikTok и Threads отдают просмотры с задержкой в несколько часов. Нули у свежего ролика это норма, цифры подтянутся сами при следующих запусках.',text:'⏳ свежий, цифры ещё собираются'}):null,x.manual?el('span',{cls:'chip',title:'Ролик выложен вручную: у системы нет ссылок на посты, цифры смотри в самих соцсетях',text:'выложен вручную, цифр нет'}):null,...sig(x).map(([k,t,h])=>el('span',{cls:'chip '+k,title:h,text:t})),((x.r.youtube||{}).subs||0)>0?el('span',{cls:'chip ok',title:'Столько подписчиков на YouTube пришло с этого ролика (YouTube отдаёт с задержкой 2-3 дня)',text:'👤 +'+x.r.youtube.subs+' подписч. YouTube'}):null)),
+      el('div',{cls:'n cv'},vcell(x)),el('b',{cls:'n'+(me&&x.er>=me*1.5&&x.views>=50?' hot':''),text:pct(x.er)}),
       el('span',{cls:'n',text:fmt(x.likes)}),el('span',{cls:'n',text:fmt(x.comments)}),el('span',{cls:'n',text:fmt(x.shares)}),el('span',{cls:'n',text:fmt(x.saves)}))));
   const thp=Object.entries(ST.threads||{}).map(([k,m])=>({k,m,er:erOf(m)})).sort((a,b)=>(b.m.views||0)-(a.m.views||0));
   const thl=el('div',{cls:'rep'},...thp.map(({k,m,er})=>el('div',{cls:'rr th'},el('b',{text:k}),el('span',{cls:'tx',text:m.text||''}),
     el('b',{cls:'n',text:fmt(m.views)}),el('b',{cls:'n',text:pct(er)}),el('span',{cls:'n',text:fmt(m.likes)}),el('span',{cls:'n',text:fmt(m.comments)}),
     m.url&&/^https:\/\//.test(m.url)?el('a',{href:m.url,target:'_blank',rel:'noopener',text:'открыть'}):el('span'))));
-  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,kpis,
+  $('#main').replaceChildren(el('div',{cls:'top'},el('h2',{text:'Отчёт: что залетело'}),el('span',{cls:'meta',text:'данные на '+ST.at})),subsBox,kpis,dyn(),
     el('p',{cls:'note',text:'ER (вовлечённость) = лайки, комменты, репосты и сохранения на 100 просмотров. 🔥 цепляет: ER на 30% выше среднего или лучший ER, тему стоит повторять. 📈 охват: просмотров в 1,5 раза больше обычного или больше всех. 🥶 не цепляет: смотрят, но не реагируют. Нажми на заголовок столбца, чтобы отсортировать.'}),
     tbl,el('h2',{text:'Текстовые посты Threads',style:'margin:28px 0 10px'}),thp.length?thl:el('p',{cls:'note',text:'Пока ни один не вышел.'}),
     (ST.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Где не удалось взять цифры ('+ST.errors.length+')'}),el('pre',{text:ST.errors.join('\n')})):null);

@@ -50,6 +50,8 @@ aside.log{border:1px solid var(--line);border-radius:14px;padding:14px;position:
 aside.log h3{margin-bottom:10px}.run{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}
 .run:first-of-type{border-top:0}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.net .upd{display:block;margin-top:4px;font-size:11px;color:var(--mute,#888)}
+.cimgs{display:flex;gap:14px;flex-basis:100%}.cslot{display:grid;gap:4px;justify-items:start;font-size:13px}.cimg{width:72px;height:128px;object-fit:cover;border-radius:8px;background:var(--line)}.cnone{display:grid;place-items:center;color:var(--mute,#888);font-size:12px}
 .cover{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.cover .note{flex-basis:100%}.cvshot{width:45px;height:80px;border-radius:6px;object-fit:cover}
 .netstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 18px}
 .ns{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}.ns b{display:block;margin-bottom:4px}
@@ -321,8 +323,32 @@ function coverBox(d){
   return el('div',{cls:'cover'},el('b',{text:'Обложка: '+fmt(cs)}),
     el('button',{cls:'btn',text:'🎯 Этот кадр сделать обложкой',onclick:pick}),
     cs!=null?el('button',{cls:'lnk',text:'Сбросить',onclick:()=>setCover(d,null)}):null,shot,
-    d.cover_img?el('div',{cls:'note',style:'flex-basis:100%;color:var(--go)',text:'Своя картинка-обложка: '+Object.entries(d.cover_img).map(([p,f])=>PL[p]+' '+f.split('/').pop()).join(', ')+' (важнее выбранного кадра)'+(d.cover_test?'. '+d.cover_test:'')}):null,
-    el('div',{cls:'note',text:'Встанет в Instagram и TikTok при публикации. YouTube Shorts и Threads свою обложку по API не принимают.'}));
+    el('div',{cls:'cimgs'},...['instagram','tiktok'].map(p=>coverImgSlot(d,p))),
+    d.cover_test?el('div',{cls:'note',style:'flex-basis:100%',text:d.cover_test}):null,
+    el('div',{cls:'note',text:'Кадр или своя картинка встают в Instagram и TikTok (своя картинка важнее кадра). YouTube Shorts и Threads свою обложку по API не принимают.'}));
+}
+// Своя картинка-обложка по сети (cover_img): файл кладётся в docs/<id>/cover-<сеть>.jpg, важнее выбранного кадра.
+function coverImgSlot(d,p){
+  const path=(d.cover_img||{})[p],img=el('img',{cls:'cimg',alt:''});
+  if(path){if(blobs['i'+path])img.src=blobs['i'+path];else gh('/contents/'+path+'?ref=main',{raw:true,blob:true}).then(b=>{blobs['i'+path]=URL.createObjectURL(b);img.src=blobs['i'+path];}).catch(()=>{});}
+  const inp=el('input',{type:'file',accept:'image/jpeg,image/png',hidden:'',onchange:async()=>{const f=inp.files[0];if(!f)return;
+    if(f.size>8e6)return toast('Файл больше 8 МБ');
+    const ext=f.type==='image/png'?'png':'jpg',to='docs/'+d.id+'/cover-'+p+'.'+ext;
+    const bytes=new Uint8Array(await f.arrayBuffer());let x='';for(let i=0;i<bytes.length;i+=0x8000)x+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    try{let sha;try{sha=(await gh('/contents/'+to+'?ref=main')).sha;}catch(e){}
+      await gh('/contents/'+to,{method:'PUT',body:JSON.stringify({message:'Pult: cover image '+d.id+' '+p,content:btoa(x),branch:'main',...(sha?{sha}:{})})});
+      blobs['i'+to]=URL.createObjectURL(f);await setCoverImg(d,p,to);}catch(e){toast('Не загрузилось: '+e.message);}}});
+  return el('div',{cls:'cslot'},el('b',{text:PL[p]}),path?img:el('div',{cls:'cimg cnone',text:'кадр'}),
+    el('button',{cls:'lnk',text:path?'Заменить картинку':'Своя картинка',onclick:()=>inp.click()}),inp,
+    path?el('button',{cls:'lnk',text:'Убрать',onclick:()=>setCoverImg(d,p,null)}):null);
+}
+async function setCoverImg(d,p,path){
+  const n=JSON.parse(JSON.stringify(d));delete n._sha;n.cover_img={...(n.cover_img||{})};if(path)n.cover_img[p]=path;else delete n.cover_img[p];
+  if(!Object.keys(n.cover_img).length)delete n.cover_img;
+  try{const r=await gh('/contents/publish/'+d.id+'.json',{method:'PUT',body:JSON.stringify({message:'Pult: cover_img '+d.id+' '+p,content:b64(JSON.stringify(n,null,2)+'\n'),sha:d._sha,branch:'main'})});
+    n._sha=r.content.sha;n._t=Date.now();PEND[d.id]=n;R[R.indexOf(d)]=n;toast(path?PL[p]+': своя обложка сохранена':PL[p]+': обложка снова из кадра');}
+  catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422)loadAll(true);}
+  render();
 }
 async function setCover(d,t){
   const n=JSON.parse(JSON.stringify(d));delete n._sha;n.cover_sec=t;
@@ -489,7 +515,8 @@ function viewSt(){
         has(F.yesterday)?dl(fsum(F.yesterday),'вчера'):el('span',{cls:'delta',text:'вчера: появится '+(F.since?'после '+dd(F.since):'завтра')}))),
     el('div',{cls:'nets'},...PLS.filter(p=>(F.now||{})[p]!=null).map(p=>el('div',{cls:'net',style:'--c:'+NC[p]},
       el('span',{cls:'nm'},el('i'),document.createTextNode(PL[p])),el('b',{text:fmt(F.now[p])}),
-      el('div',{cls:'hrow'},dl((F.today||{})[p],'сегодня'),dl((F.yesterday||{})[p],'вчера')))))):null;
+      el('div',{cls:'hrow'},dl((F.today||{})[p],'сегодня'),dl((F.yesterday||{})[p],'вчера')),
+      (F.updated||{})[p]?el('small',{cls:'upd',text:'Zernio обновил '+new Date(F.updated[p]).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ})}):null)))):null;
   const netV=p=>rows.reduce((a,x)=>a+(((x.r[p]||{}).views)||0),0),totV=rows.reduce((a,x)=>a+x.views,0);
   const viewsHero=el('div',{cls:'hero',style:'background:linear-gradient(135deg,var(--infobg),var(--pane))'},el('span',{cls:'hlbl',text:'Просмотры'}),el('span',{cls:'big',text:fmt(totV)}),(()=>{const se=(ST.views_hist||{}).series||[],l=se[se.length-1];return l&&l.gain!=null?el('div',{cls:'hrow'},dl(l.gain,'сегодня'),se.length>2&&se[se.length-2].gain!=null?dl(se[se.length-2].gain,'вчера'):null):null;})(),
     el('div',{cls:'mix'},...PLS.map(p=>el('i',{title:PL[p]+': '+fmt(netV(p)),style:'width:'+(totV?netV(p)/totV*100:0).toFixed(1)+'%;background:'+NC[p]}))),

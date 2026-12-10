@@ -63,7 +63,10 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const num=n=>n==null?'-':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' млн':n>=1000?Math.round(n/1000)+' тыс':''+n;
 
 let TOKEN='';try{TOKEN=localStorage.getItem('gh-token')||'';}catch(e){}
-let CARDS=[],PICKS={},PICKS_SHA=null,F={lang:'ru',only:'topic',hook:'',sort:'x'};
+let CARDS=[],PICKS={},PICKS_SHA=null,REF='',F={lang:'ru',only:'topic',hook:'',sort:'x'};
+// данные могут ещё лежать в рабочей ветке: сначала главная, потом она
+const REFS=['','claude/relaxed-curie-55zyn8'];
+const q=(path,extra)=>path+(REF?(path.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF):'');
 
 async function gh(path,opt={}){
   const r=await fetch(path.startsWith('http')?path:API+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+TOKEN,Accept:opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
@@ -85,14 +88,15 @@ function setup(msg){
 async function load(){
   if(!TOKEN)return setup();
   try{
-    const dir=await gh('/contents/publish/competitors');
+    let dir=null;
+    for(const r of REFS){REF=r;dir=await gh(q('/contents/publish/competitors'));if(dir)break;}
     if(!dir)return fail('В репозитории пока нет папки с находками. Сбор ещё не делался.');
     const files=dir.filter(f=>/^cards-.*\.json$/.test(f.name)).sort((a,b)=>a.name<b.name?1:-1);
     if(!files.length)return fail('Карточек пока нет: сбор был, разбора ещё не было.');
-    const data=JSON.parse(await gh('/contents/'+files[0].path,{raw:true}));
+    const data=JSON.parse(await gh(q('/contents/'+files[0].path),{raw:true}));
     CARDS=data.items||[];
     const p=dir.find(f=>f.name==='picks.json');
-    if(p){PICKS_SHA=p.sha;try{PICKS=JSON.parse(await gh('/contents/'+p.path,{raw:true}));}catch(e){PICKS={};}}
+    if(p){PICKS_SHA=p.sha;try{PICKS=JSON.parse(await gh(q('/contents/'+p.path),{raw:true}));}catch(e){PICKS={};}}
     render(data.collected_at);
   }catch(e){e.auth?setup('Ключ не подошёл. Введи заново.'):fail(e.message);}
 }
@@ -112,7 +116,8 @@ function visible(){
 function render(date){
   const v=visible();
   const picked=Object.keys(PICKS).length;
-  $('#sum').textContent=`Сбор ${date||''}. Всего карточек ${CARDS.length}, показано ${v.length}, в очереди тем ${picked}.`;
+  $('#sum').textContent=`Сбор ${date||''}. Всего карточек ${CARDS.length}, показано ${v.length}, в очереди тем ${picked}.`
+    +(REF?` Данные из ветки ${REF}.`:'');
   const hooks=[...new Set(CARDS.map(c=>c.hook))];
   const chip=(label,on,fn)=>el('button',{cls:'chip','aria-pressed':String(on),text:label,onclick:fn});
   const bar=[
@@ -161,7 +166,7 @@ function render(date){
 
 async function save(){
   try{
-    const body={message:'competitors: очередь тем из панели',content:b64(JSON.stringify(PICKS,null,1)),...(PICKS_SHA?{sha:PICKS_SHA}:{})};
+    const body={message:'competitors: очередь тем из панели',content:b64(JSON.stringify(PICKS,null,1)),...(REF?{branch:REF}:{}),...(PICKS_SHA?{sha:PICKS_SHA}:{})};
     const r=await gh('/contents/publish/competitors/picks.json',{method:'PUT',body:JSON.stringify(body)});
     PICKS_SHA=r.content.sha;toast('Сохранено, '+Object.keys(PICKS).length+' тем');
   }catch(e){toast('Не сохранилось: '+e.message);}

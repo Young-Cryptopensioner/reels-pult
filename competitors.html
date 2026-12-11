@@ -15,43 +15,53 @@
 @media(prefers-color-scheme:dark){:root{--bg:#141413;--pane:#1d1d1b;--ink:#f3f2ef;--dim:#9c9a94;--line:#2e2e2b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 16px}
-h1{font:600 20px/1.2 'Space Grotesk',Inter,sans-serif;margin:0 0 4px}
-.sum{color:var(--dim);font-size:13px}
-.wrap{max-width:1100px;margin:0 auto;padding:16px}
-.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.bar.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.bar.row::-webkit-scrollbar{display:none}
-.bar.row .chip{flex:0 0 auto}
-.chip{border:1px solid var(--line);background:var(--pane);color:var(--ink);border-radius:99px;padding:7px 13px;font:500 13px Inter,sans-serif;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font:600 19px/1.2 'Space Grotesk',Inter,sans-serif;margin:0}
+.sum{color:var(--dim);font-size:13px;margin-top:3px}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--pane);color:var(--ink);border-radius:99px;padding:7px 13px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:14px}
-.card{background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px}
-.card.pick{border-color:var(--go);box-shadow:0 0 0 1px var(--go)}
-.thumb{width:72px;height:128px;flex:0 0 72px;border-radius:9px;object-fit:cover;background:var(--line)}
+select{border:1px solid var(--line);background:var(--pane);color:var(--ink);border-radius:99px;padding:8px 12px;font:500 13px Inter,sans-serif;min-height:36px}
+a.lnk{color:var(--dim);font-size:13px}
+.facts{background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.facts b{font:600 14px 'Space Grotesk',Inter,sans-serif}
+.facts ul{margin:8px 0 0;padding-left:18px}.facts li{margin:3px 0;font-size:14px}
+.row{display:flex;gap:12px;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;align-items:flex-start}
+.row.pick{border-color:var(--go);box-shadow:0 0 0 1px var(--go)}
+.sc{flex:0 0 58px;text-align:center}
+.sc .v{font:600 24px/1 'Space Grotesk',Inter,sans-serif}
+.sc .l{font-size:11px;color:var(--dim)}
+.thumb{width:62px;height:110px;flex:0 0 62px;border-radius:9px;object-fit:cover;background:var(--line)}
 .body{min-width:0;flex:1}
-.t{font-weight:600;margin:0 0 6px;font-size:14px;overflow-wrap:anywhere}
-.meta{color:var(--dim);font-size:12.5px;margin-bottom:6px}
-.nums{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;margin-bottom:8px}
+.t{font-weight:600;margin:0 0 4px;font-size:15px;overflow-wrap:anywhere}
+.meta{color:var(--dim);font-size:12.5px}
+.why{font-size:12.5px;color:var(--dim);margin:7px 0}
+.why b{color:var(--ink);font-weight:600}
+.nums{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:12.5px;margin:7px 0}
 .k{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-variant-numeric:tabular-nums}
-.k.big{color:var(--go);font-weight:600}
 .k.hook{color:var(--warm)}
-.act{display:flex;gap:8px;align-items:center}
-a.lnk{color:var(--ink);font-size:13px}
-.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:6px 11px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:7px 12px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
 .btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tp{background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.tp h3{margin:0 0 4px;font:600 15px 'Space Grotesk',Inter,sans-serif}
+.tp .ex{font-size:13.5px;color:var(--dim);margin:3px 0 0;overflow-wrap:anywhere}
 .empty{color:var(--dim);padding:40px 0;text-align:center}
 input[type=password]{width:100%;max-width:420px;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--pane);color:var(--ink);font:15px Inter,sans-serif}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;font-size:14px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;font-size:14px;z-index:9}
 #toast.on{opacity:1}
 </style>
 </head>
 <body>
 <header>
-  <h1>Конкуренты: что залетает у других</h1>
+  <div class="top">
+    <h1>Конкуренты: что брать</h1>
+    <a class="lnk" href="index.html">← пульт публикации</a>
+  </div>
   <div class="sum" id="sum">Загружаю…</div>
   <div class="bar" id="bar"></div>
-  <div class="bar row" id="hooks"></div>
 </header>
 <div class="wrap"><div id="main"></div></div>
 <div id="toast"></div>
@@ -63,10 +73,10 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const num=n=>n==null?'-':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' млн':n>=1000?Math.round(n/1000)+' тыс':''+n;
 
 let TOKEN='';try{TOKEN=localStorage.getItem('gh-token')||'';}catch(e){}
-let CARDS=[],PICKS={},PICKS_SHA=null,REF='',F={lang:'ru',only:'topic',hook:'',sort:'x'};
-// данные могут ещё лежать в рабочей ветке: сначала главная, потом она
+let CARDS=[],INS=null,PICKS={},PICKS_SHA=null,REF='',DATE='';
+let F={view:'list',lang:'ru',ours:true,topic:'',sort:'score'};
 const REFS=['','claude/relaxed-curie-55zyn8'];
-const q=(path,extra)=>path+(REF?(path.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF):'');
+const q=path=>path+(REF?(path.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF):'');
 
 async function gh(path,opt={}){
   const r=await fetch(path.startsWith('http')?path:API+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+TOKEN,Accept:opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
@@ -80,95 +90,151 @@ const b64=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.lengt
 function setup(msg){
   const inp=el('input',{type:'password',placeholder:'ключ GitHub'});
   $('#sum').textContent=msg||'Нужен ключ доступа, тот же, что в пульте публикации.';
-  $('#bar').replaceChildren();$('#hooks').replaceChildren();
+  $('#bar').replaceChildren();
   $('#main').replaceChildren(el('p',{text:'Страница читает находки прямо из репозитория. Ключ хранится только в этом браузере.'}),
     inp,el('p',{},el('button',{cls:'btn go',text:'Подключить',onclick:()=>{const v=inp.value.trim();if(!v)return;TOKEN=v;try{localStorage.setItem('gh-token',v);}catch(e){}load();}})));
 }
+const fail=m=>{$('#sum').textContent=m;$('#bar').replaceChildren();$('#main').replaceChildren();};
 
 async function load(){
   if(!TOKEN)return setup();
   try{
     let dir=null;
     for(const r of REFS){REF=r;dir=await gh(q('/contents/publish/competitors'));if(dir)break;}
-    if(!dir)return fail('В репозитории пока нет папки с находками. Сбор ещё не делался.');
-    const files=dir.filter(f=>/^cards-.*\.json$/.test(f.name)).sort((a,b)=>a.name<b.name?1:-1);
-    if(!files.length)return fail('Карточек пока нет: сбор был, разбора ещё не было.');
-    const data=JSON.parse(await gh(q('/contents/'+files[0].path),{raw:true}));
-    CARDS=data.items||[];
+    if(!dir)return fail('Находок пока нет: сбор ещё не делался.');
+    const cf=dir.filter(f=>/^cards-.*\.json$/.test(f.name)).sort((a,b)=>a.name<b.name?1:-1)[0];
+    if(!cf)return fail('Карточек пока нет: сбор был, разбора ещё не было.');
+    const data=JSON.parse(await gh(q('/contents/'+cf.path),{raw:true}));
+    CARDS=data.items||[];DATE=data.collected_at||'';
+    const inf=dir.filter(f=>/^insights-.*\.json$/.test(f.name)).sort((a,b)=>a.name<b.name?1:-1)[0];
+    if(inf)INS=JSON.parse(await gh(q('/contents/'+inf.path),{raw:true}));
     const p=dir.find(f=>f.name==='picks.json');
     if(p){PICKS_SHA=p.sha;try{PICKS=JSON.parse(await gh(q('/contents/'+p.path),{raw:true}));}catch(e){PICKS={};}}
-    render(data.collected_at);
+    render();
   }catch(e){e.auth?setup('Ключ не подошёл. Введи заново.'):fail(e.message);}
 }
-const fail=m=>{$('#sum').textContent=m;$('#main').replaceChildren();};
 
 function visible(){
   let v=CARDS.slice();
   if(F.lang==='ru')v=v.filter(c=>c.cyrillic);
   if(F.lang==='en')v=v.filter(c=>!c.cyrillic);
-  if(F.only==='topic')v=v.filter(c=>c.verdict==='тема');
-  if(F.only==='picked')v=v.filter(c=>PICKS[c.id]);
-  if(F.hook)v=v.filter(c=>c.hook===F.hook);
-  const key=F.sort==='views'?(c=>c.views):F.sort==='fresh'?(c=>-(c.age_days??999)):(c=>c.x_median||0);
+  if(F.ours)v=v.filter(c=>c.ours);
+  if(F.topic)v=v.filter(c=>(c.topics||[]).includes(F.topic));
+  if(F.sort==='picked')v=v.filter(c=>PICKS[c.id]);
+  const key=F.sort==='views'?(c=>c.views):F.sort==='fresh'?(c=>-(c.age_days??999)):(c=>c.score||0);
   return v.sort((a,b)=>key(b)-key(a));
 }
 
-function render(date){
-  const v=visible();
-  const picked=Object.keys(PICKS).length;
-  $('#sum').textContent=`Сбор ${date||''}. Всего карточек ${CARDS.length}, показано ${v.length}, в очереди тем ${picked}.`
-    +(REF?` Данные из ветки ${REF}.`:'');
-  const hooks=[...new Set(CARDS.map(c=>c.hook))];
-  const chip=(label,on,fn)=>el('button',{cls:'chip','aria-pressed':String(on),text:label,onclick:fn});
-  const bar=[
-    chip('Русские',F.lang==='ru',()=>{F.lang='ru';render(date);}),
-    chip('Английские',F.lang==='en',()=>{F.lang='en';render(date);}),
-    chip('Все языки',F.lang==='',()=>{F.lang='';render(date);}),
-    chip('Вытащила тема',F.only==='topic',()=>{F.only=F.only==='topic'?'':'topic';render(date);}),
-    chip('Моя очередь тем',F.only==='picked',()=>{F.only=F.only==='picked'?'':'picked';render(date);}),
-    chip('По отрыву',F.sort==='x',()=>{F.sort='x';render(date);}),
-    chip('По просмотрам',F.sort==='views',()=>{F.sort='views';render(date);}),
-    chip('По свежести',F.sort==='fresh',()=>{F.sort='fresh';render(date);}),
-  ];
-  $('#bar').replaceChildren(...bar);
-  $('#hooks').replaceChildren(chip('любой хук',!F.hook,()=>{F.hook='';render(date);}),
-    ...hooks.map(h=>chip(h,F.hook===h,()=>{F.hook=F.hook===h?'':h;render(date);})));
+function chip(label,on,fn){return el('button',{cls:'chip','aria-pressed':String(on),text:label,onclick:fn});}
 
-  if(!v.length)return $('#main').replaceChildren(el('div',{cls:'empty',text:'Под эти фильтры ничего не попало.'}));
-  const grid=el('div',{cls:'grid'});
-  for(const c of v){
-    const on=!!PICKS[c.id];
-    const card=el('div',{cls:'card'+(on?' pick':'')});
-    if(c.thumb)card.append(el('img',{cls:'thumb',src:c.thumb,alt:'',loading:'lazy'}));
-    const nums=el('div',{cls:'nums'},
-      el('span',{cls:'k big',text:c.x_median?('x'+c.x_median+' к обычному'):'нет базы'}),
+function controls(){
+  const topics=[...new Set(CARDS.flatMap(c=>c.topics||[]))].sort();
+  const sel=el('select',{onchange:e=>{F.topic=e.target.value;render();}},
+    el('option',{value:'',text:'любая тема'}),...topics.map(t=>el('option',{value:t,text:t,...(F.topic===t?{selected:'selected'}:{})})));
+  const bar=[
+    chip('Ролики',F.view==='list',()=>{F.view='list';render();}),
+    chip('Темы',F.view==='topics',()=>{F.view='topics';render();}),
+  ];
+  bar.push(chip('Русские',F.lang==='ru',()=>{F.lang=F.lang==='ru'?'':'ru';render();}),
+    chip('Наши темы',F.ours,()=>{F.ours=!F.ours;render();}));
+  if(F.view==='list')bar.push(
+    sel,
+    chip('По оценке',F.sort==='score',()=>{F.sort='score';render();}),
+    chip('Свежие',F.sort==='fresh',()=>{F.sort='fresh';render();}),
+    chip('Отложенные',F.sort==='picked',()=>{F.sort=F.sort==='picked'?'score':'picked';render();}));
+  $('#bar').replaceChildren(...bar);
+}
+
+function whyLine(c){
+  const p=c.score_parts||{};const names={'отрыв от обычного ролика канала':'отрыв','скорость набора просмотров':'скорость','реакции зрителей':'реакции','тема повторилась у разных каналов':'тема у многих'};
+  return Object.entries(p).map(([k,v])=>`${names[k]||k} ${v}`).join(' · ');
+}
+
+function cardRow(c){
+  const on=!!PICKS[c.id];
+  const r=el('div',{cls:'row'+(on?' pick':'')});
+  r.append(el('div',{cls:'sc'},el('div',{cls:'v',text:c.score??'-'}),el('div',{cls:'l',text:'из 100'})));
+  if(c.thumb)r.append(el('img',{cls:'thumb',src:c.thumb,alt:'',loading:'lazy'}));
+  r.append(el('div',{cls:'body'},
+    el('p',{cls:'t',text:c.title||'(без заголовка)'}),
+    el('div',{cls:'meta',text:`${c.channel||''} · ${num(c.subs)} подписчиков`}),
+    el('div',{cls:'why'},el('b',{text:'почему: '}),whyLine(c)),
+    el('div',{cls:'nums'},
+      el('span',{cls:'k',text:'x'+(c.x_median||'-')+' к обычному ролику'}),
       el('span',{cls:'k',text:num(c.views)+' просм'}),
-      el('span',{cls:'k',text:'обычно '+num(c.channel_median)}),
-      el('span',{cls:'k',text:num(c.subs)+' подп'}),
+      el('span',{cls:'k',text:num(c.views_per_day)+' в день'}),
+      el('span',{cls:'k',text:(c.engagement*100).toFixed(1)+'% реакций'}),
       el('span',{cls:'k',text:c.seconds+' с'}),
       c.age_days!=null?el('span',{cls:'k',text:c.age_days+' дн'}):null,
-      el('span',{cls:'k hook',text:c.hook}));
-    card.append(el('div',{cls:'body'},
-      el('p',{cls:'t',text:c.title||'(без заголовка)'}),
-      el('div',{cls:'meta',text:c.channel||''}),nums,
-      el('div',{cls:'act'},
-        el('button',{cls:'btn'+(on?' go':''),text:on?'В очереди тем':'Взять в тему',onclick:e=>{
-          if(PICKS[c.id])delete PICKS[c.id];else PICKS[c.id]={title:c.title,url:c.url,views:c.views,x:c.x_median,hook:c.hook,at:new Date().toISOString().slice(0,10)};
-          render(date);}}),
-        el('a',{cls:'lnk',href:c.url,target:'_blank',rel:'noreferrer noopener',text:'смотреть'}))));
-    grid.append(card);
+      el('span',{cls:'k hook',text:c.hook})),
+    el('div',{cls:'act'},
+      el('button',{cls:'btn'+(on?' go':''),text:on?'Отложено':'Взять в тему',onclick:()=>{
+        if(PICKS[c.id])delete PICKS[c.id];else PICKS[c.id]={title:c.title,url:c.url,score:c.score,views:c.views,hook:c.hook,topics:c.topics,at:new Date().toISOString().slice(0,10)};
+        render();}}),
+      el('a',{cls:'lnk',href:c.url,target:'_blank',rel:'noreferrer noopener',text:'смотреть ролик'})),
+    el('div',{cls:'meta',style:'margin-top:6px',text:(c.topics||[]).join(' · ')})));
+  return r;
+}
+
+function topicGroups(){
+  const base=CARDS.filter(c=>(F.lang==='ru'?c.cyrillic:F.lang==='en'?!c.cyrillic:true)&&(!F.ours||c.ours));
+  const by={};
+  for(const c of base)for(const t of (c.topics||['прочее']))(by[t]=by[t]||[]).push(c);
+  const med=a=>{const x=a.slice().sort((p,q)=>p-q);return x.length?x[Math.floor(x.length/2)]:0;};
+  return Object.entries(by).map(([topic,items])=>{
+    const hooks={};for(const c of items)hooks[c.hook]=(hooks[c.hook]||0)+1;
+    return {topic,channels:new Set(items.map(c=>c.channel_id)).size,videos:items.length,
+      median_score:med(items.map(c=>c.score||0)),median_seconds:med(items.map(c=>c.seconds||0)),
+      best_views:Math.max(...items.map(c=>c.views||0)),
+      hooks:Object.entries(hooks).sort((a,b)=>b[1]-a[1]).slice(0,3),
+      top:items.slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,3)};
+  }).sort((a,b)=>b.channels-a.channels||b.median_score-a.median_score);
+}
+
+function topicsView(){
+  const box=el('div');
+  for(const r of topicGroups().slice(0,14)){
+    const t=el('div',{cls:'tp'},
+      el('h3',{text:r.topic}),
+      el('div',{cls:'meta',text:`${r.channels} разных каналов · ${r.videos} роликов · обычная оценка ${r.median_score} · типичная длина ${r.median_seconds} с · лучший результат ${num(r.best_views)} просмотров`}),
+      el('div',{cls:'meta',text:'чаще всего хук: '+(r.hooks||[]).map(h=>h[0]+' ('+h[1]+')').join(', ')}));
+    for(const v of (r.top||[]).slice(0,3))
+      t.append(el('p',{cls:'ex'},el('b',{text:(v.score??'')+' '}),v.title||'',' ',
+        el('a',{cls:'lnk',href:v.url,target:'_blank',rel:'noreferrer noopener',text:'смотреть'})));
+    box.append(t);
   }
-  $('#main').replaceChildren(
-    el('p',{},el('button',{cls:'btn go',text:'Сохранить очередь тем в репозиторий',onclick:save}),' ',
-              el('span',{cls:'sum',text:'отметки хранятся в publish/competitors/picks.json'})),
-    grid);
+  return box;
+}
+
+function render(){
+  controls();
+  const picked=Object.keys(PICKS).length;
+  if(F.view==='topics'){
+    $('#sum').textContent=`Сбор ${DATE}. Темы, в которых выброс случился у разных каналов. Фильтры языка и наших тем действуют и здесь.`+(REF?` Данные из ветки ${REF}.`:'');
+    return $('#main').replaceChildren(factsBox()||el('span'),topicsView());
+  }
+  const v=visible();
+  $('#sum').textContent=`Сбор ${DATE}. Показано ${v.length} из ${CARDS.length}, отложено ${picked}.`+(REF?` Данные из ветки ${REF}.`:'');
+  if(!v.length)return $('#main').replaceChildren(el('div',{cls:'empty',text:'Под эти фильтры ничего не попало.'}));
+  const box=el('div');
+  const f=factsBox();if(f)box.append(f);
+  box.append(el('p',{},el('button',{cls:'btn go',text:'Сохранить отложенные темы',onclick:save}),' ',
+    el('span',{cls:'lnk',text:'оценка 0-100: отрыв от обычного ролика канала, скорость просмотров, реакции, повтор темы у разных каналов'})));
+  for(const c of v.slice(0,120))box.append(cardRow(c));
+  $('#main').replaceChildren(box);
+}
+
+function factsBox(){
+  if(!INS||!(INS.facts||[]).length)return null;
+  return el('div',{cls:'facts'},el('b',{text:'Что общего у сильных роликов'}),
+    el('ul',{},...INS.facts.map(f=>el('li',{text:f}))));
 }
 
 async function save(){
   try{
-    const body={message:'competitors: очередь тем из панели',content:b64(JSON.stringify(PICKS,null,1)),...(REF?{branch:REF}:{}),...(PICKS_SHA?{sha:PICKS_SHA}:{})};
+    const body={message:'competitors: отложенные темы из панели',content:b64(JSON.stringify(PICKS,null,1)),...(REF?{branch:REF}:{}),...(PICKS_SHA?{sha:PICKS_SHA}:{})};
     const r=await gh('/contents/publish/competitors/picks.json',{method:'PUT',body:JSON.stringify(body)});
-    PICKS_SHA=r.content.sha;toast('Сохранено, '+Object.keys(PICKS).length+' тем');
+    PICKS_SHA=r.content.sha;toast('Сохранено, отложено '+Object.keys(PICKS).length);
   }catch(e){toast('Не сохранилось: '+e.message);}
 }
 load();

@@ -24,7 +24,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--go);outline-offset:2px}
 a{color:var(--info)}
 header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:6}
-.tabs{display:flex;gap:6px}.tab{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 16px;min-height:42px;text-decoration:none;color:var(--ink);font-weight:500}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tab{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 16px;min-height:42px;text-decoration:none;color:var(--ink);font-weight:500}
 .tab[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hdr-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.meta{color:var(--mut);font-size:14px}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:500}
@@ -133,7 +133,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 </head>
 <body>
 <header>
-  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a><a class="tab" href="#stats" id="t-st">Отчёт</a></nav>
+  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a><a class="tab" href="#stats" id="t-st">Отчёт</a><a class="tab" href="competitors.html" id="t-comp">Конкуренты</a></nav>
   <div class="hdr-r"><span class="meta" id="sync">Загрузка…</span><button class="btn" id="refresh">↻ Обновить статусы</button></div>
 </header>
 <main id="main"></main>

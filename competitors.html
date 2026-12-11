@@ -73,7 +73,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const num=n=>n==null?'-':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' млн':n>=1000?Math.round(n/1000)+' тыс':''+n;
 
 let TOKEN='';try{TOKEN=localStorage.getItem('gh-token')||'';}catch(e){}
-let CARDS=[],INS=null,PICKS={},PICKS_SHA=null,REF='',DATE='';
+let CARDS=[],INS=null,PICKS={},PICKS_SHA=null,REF='',DATE='',PLAN={},TD=new Set(),PIPE_READY=false;
 let F={view:'list',lang:'ru',ours:true,topic:'',sort:'score'};
 const REFS=['','claude/relaxed-curie-55zyn8'];
 const q=path=>path+(REF?(path.includes('?')?'&':'?')+'ref='+encodeURIComponent(REF):'');
@@ -134,6 +134,8 @@ function controls(){
   const bar=[
     chip('Ролики',F.view==='list',()=>{F.view='list';render();}),
     chip('Темы',F.view==='topics',()=>{F.view='topics';render();}),
+    chip('Конвейер'+(Object.keys(PICKS).length?' · '+Object.keys(PICKS).length:''),F.view==='pipe',
+         async()=>{F.view='pipe';await loadPipe();render();}),
   ];
   bar.push(chip('Русские',F.lang==='ru',()=>{F.lang=F.lang==='ru'?'':'ru';render();}),
     chip('Наши темы',F.ours,()=>{F.ours=!F.ours;render();}));
@@ -180,6 +182,49 @@ function cardRow(c){
   return r;
 }
 
+async function loadPipe(){
+  if(PIPE_READY)return;
+  try{
+    const td=await gh(q('/contents/publish/competitors/teardown'));
+    if(Array.isArray(td))TD=new Set(td.filter(f=>f.type==='dir').map(f=>f.name));
+    const pl=await gh(q('/contents/publish/competitors/plan.json'),{raw:true});
+    if(pl)PLAN=JSON.parse(pl);
+  }catch(e){}
+  PIPE_READY=true;
+}
+
+const STAGES=['отобрано','разобрано','в плане','в производстве','вышло'];
+function stageOf(id){
+  const b=PLAN[id]||{};
+  if(b.stage)return b.stage;
+  if(b.idea)return 'в плане';
+  return TD.has(id)?'разобрано':'отобрано';
+}
+
+function pipeView(){
+  const ids=Object.keys(PICKS);
+  if(!ids.length)return el('div',{cls:'empty',text:'Конвейер пуст. Отметь ролики кнопкой "Взять в тему" во вкладке "Ролики".'});
+  const box=el('div');
+  const next={'отобрано':'нужно: скачать ролик и прогнать разбор по запчастям',
+              'разобрано':'нужно: Claude пишет заготовку брифа',
+              'в плане':'нужно: сессия завода берёт в работу',
+              'в производстве':'ролик делается','вышло':'готово'};
+  for(const st of STAGES){
+    const part=ids.filter(id=>stageOf(id)===st);
+    const sec=el('div',{cls:'tp'},el('h3',{text:st[0].toUpperCase()+st.slice(1)+': '+part.length}));
+    if(!part.length)sec.append(el('div',{cls:'meta',text:'пусто'}));
+    for(const id of part){
+      const p=PICKS[id],b=PLAN[id]||{};
+      sec.append(el('p',{cls:'ex'},el('b',{text:(p.score??'')+' '}),p.title||id,' ',
+        el('a',{cls:'lnk',href:p.url,target:'_blank',rel:'noreferrer noopener',text:'смотреть'})));
+      sec.append(el('div',{cls:'meta',text:(b.idea?('идея: '+b.idea+' · '):'')+(b.reel?('ролик '+b.reel+' · '):'')+next[st]}));
+    }
+    box.append(sec);
+  }
+  box.append(el('p',{cls:'lnk',text:'Разбор по запчастям делается из скачанного файла: длина, склейки, темп монтажа, кадры и расшифровка речи. Ролики скачивает человек, для изучения приёмов.'}));
+  return box;
+}
+
 function topicGroups(){
   const base=CARDS.filter(c=>(F.lang==='ru'?c.cyrillic:F.lang==='en'?!c.cyrillic:true)&&(!F.ours||c.ours));
   const by={};
@@ -213,6 +258,10 @@ function topicsView(){
 function render(){
   controls();
   const picked=Object.keys(PICKS).length;
+  if(F.view==='pipe'){
+    $('#sum').textContent=`Конвейер тем: отобрано человеком ${Object.keys(PICKS).length}.`+(REF?` Данные из ветки ${REF}.`:'');
+    return $('#main').replaceChildren(pipeView());
+  }
   if(F.view==='topics'){
     $('#sum').textContent=`Сбор ${DATE}. Темы, в которых выброс случился у разных каналов. Фильтры языка и наших тем действуют и здесь.`+(REF?` Данные из ветки ${REF}.`:'');
     return $('#main').replaceChildren(factsBox()||el('span'),topicsView());

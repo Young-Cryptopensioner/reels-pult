@@ -168,8 +168,12 @@ function cardRow(c){
       c.age_days!=null?el('span',{cls:'k',text:c.age_days+' дн'}):null,
       el('span',{cls:'k hook',text:c.hook})),
     el('div',{cls:'act'},
-      el('button',{cls:'btn'+(on?' go':''),text:on?'Отложено':'Взять в тему',onclick:()=>{
-        if(PICKS[c.id])delete PICKS[c.id];else PICKS[c.id]={title:c.title,url:c.url,score:c.score,views:c.views,hook:c.hook,topics:c.topics,at:new Date().toISOString().slice(0,10)};
+      el('button',{cls:'btn'+(on?' go':''),text:on?('Взято '+(PICKS[c.id].at||'')):'Взять в тему',onclick:async e=>{
+        const b=e.currentTarget;b.disabled=true;b.textContent='сохраняю…';
+        if(PICKS[c.id])delete PICKS[c.id];
+        else PICKS[c.id]={title:c.title,url:c.url,score:c.score,views:c.views,hook:c.hook,topics:c.topics,
+                          channel:c.channel,seconds:c.seconds,at:new Date().toISOString().slice(0,10),done:false};
+        const ok=await save();if(!ok){if(PICKS[c.id])delete PICKS[c.id];}
         render();}}),
       el('a',{cls:'lnk',href:c.url,target:'_blank',rel:'noreferrer noopener',text:'смотреть ролик'})),
     el('div',{cls:'meta',style:'margin-top:6px',text:(c.topics||[]).join(' · ')})));
@@ -218,8 +222,11 @@ function render(){
   if(!v.length)return $('#main').replaceChildren(el('div',{cls:'empty',text:'Под эти фильтры ничего не попало.'}));
   const box=el('div');
   const f=factsBox();if(f)box.append(f);
-  box.append(el('p',{},el('button',{cls:'btn go',text:'Сохранить отложенные темы',onclick:save}),' ',
-    el('span',{cls:'lnk',text:'оценка 0-100: отрыв от обычного ролика канала, скорость просмотров, реакции, повтор темы у разных каналов'})));
+  if(picked)box.append(el('div',{cls:'facts'},el('b',{text:'В очереди завода: '+picked}),
+    el('ul',{},...Object.values(PICKS).slice(0,8).map(x=>el('li',{text:`${x.at||''} · ${x.title||''}`}))),
+    el('p',{cls:'lnk',text:'Это список для Claude: он берёт отсюда темы и делает ролики. Повторное нажатие убирает ролик из очереди.'})));
+  box.append(el('p',{cls:'lnk',text:'Оценка 0-100: отрыв от обычного ролика канала, скорость просмотров, реакции, повтор темы у разных каналов. '
+    +'Кнопка "Взять в тему" сразу пишет ролик в очередь завода, отдельно сохранять не нужно.'}));
   for(const c of v.slice(0,120))box.append(cardRow(c));
   $('#main').replaceChildren(box);
 }
@@ -232,10 +239,12 @@ function factsBox(){
 
 async function save(){
   try{
-    const body={message:'competitors: отложенные темы из панели',content:b64(JSON.stringify(PICKS,null,1)),...(REF?{branch:REF}:{}),...(PICKS_SHA?{sha:PICKS_SHA}:{})};
+    const body={message:'competitors: очередь тем из панели',content:b64(JSON.stringify(PICKS,null,1)),...(REF?{branch:REF}:{}),...(PICKS_SHA?{sha:PICKS_SHA}:{})};
     const r=await gh('/contents/publish/competitors/picks.json',{method:'PUT',body:JSON.stringify(body)});
-    PICKS_SHA=r.content.sha;toast('Сохранено, отложено '+Object.keys(PICKS).length);
-  }catch(e){toast('Не сохранилось: '+e.message);}
+    PICKS_SHA=r.content.sha;
+    toast('Записано в очередь завода. Всего в очереди: '+Object.keys(PICKS).length);
+    return true;
+  }catch(e){toast('Не записалось: '+e.message);return false;}
 }
 load();
 </script>

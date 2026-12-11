@@ -422,14 +422,16 @@ async function saveTh(g,msg){
 function viewTh(){
   $('#bar').hidden=true;
   const title=id=>{const d=R.find(x=>x.id===id);return d?d.youtube.title:id;};
-  const cnt=k=>TH.reduce((a,g)=>a+g.posts.filter(x=>x.status===k).length,0);
+  const cnt=k=>TH.reduce((a,g)=>a+g.posts.filter(x=>(x.status||'draft')===k).length,0);
   const approveAll=async()=>{if(!confirm('Одобрить все черновики ('+cnt('draft')+' шт.)? Будут выходить по одному в каждый слот.'))return;for(const g of TH){if(g.posts.some(x=>x.status==='draft')){g.posts.forEach(x=>{if(x.status==='draft')x.status='approved';});await saveTh(g,'approve all');}}};
   const head=el('div',{cls:'top'},el('div',{},el('h2',{text:'Текстовые посты Threads'}),
     el('p',{cls:'note',text:'Одобренные выходят сами, по одному в каждый слот (09, 12, 15, 18, 21 по Польше), в порядке очереди. С темой (topic), чтобы их видели не только подписчики.'})),
     el('button',{cls:'btn go',text:'✅ Одобрить все черновики ('+cnt('draft')+')',disabled:cnt('draft')?null:'',onclick:approveAll}));
-  const sum=el('div',{cls:'sum'},...Object.entries(TST).map(([k,[c,t]])=>el('button',{'aria-pressed':'false'},el('b',{text:String(cnt(k))}),el('span',{text:t}))));
-  const groups=TH.map(g=>{
-    const posts=g.posts.map(x=>{
+  // Фильтр по статусу: нажатие показывает только посты с этим статусом, повторное нажатие снимает фильтр.
+  const F=viewTh.f||'';
+  const sum=el('div',{cls:'sum'},...Object.entries(TST).map(([k,[c,t]])=>el('button',{'aria-pressed':String(F===k),onclick:()=>{viewTh.f=F===k?'':k;viewTh();}},el('b',{text:String(cnt(k))}),el('span',{text:t}))));
+  const groups=TH.filter(g=>!F||g.posts.some(x=>(x.status||'draft')===F)).map(g=>{
+    const posts=g.posts.filter(x=>!F||(x.status||'draft')===F).map(x=>{
       const ta=el('textarea',{rows:6});ta.value=x.text;const tp=el('input',{cls:'topic',value:x.topic||'ИИ','aria-label':'Тема'});
       const box=el('div',{cls:'thp'});const n=el('span',{cls:'note'});
       const upd=()=>{n.textContent=ta.value.length+' / 500';box.classList.toggle('chg',ta.value!==x.text||tp.value!==(x.topic||'ИИ'));};upd();
@@ -451,7 +453,7 @@ function viewTh(){
       return box;});
     return el('section',{cls:'thg'},el('div',{cls:'top'},el('h3',{text:g.reel.slice(0,3)+' · '+title(g.reel)}),
       g.posts.some(x=>x.status==='draft')?el('button',{cls:'btn',text:'Одобрить все в группе',onclick:()=>{g.posts.forEach(x=>{if(x.status==='draft')x.status='approved';});saveTh(g,'approve group');}}):null),...posts);});
-  $('#main').replaceChildren(head,sum,...(groups.length?groups:[el('p',{cls:'note',text:'Постов пока нет.'})]));
+  $('#main').replaceChildren(head,sum,...(groups.length?groups:[el('p',{cls:'note',text:F?'С этим статусом постов нет.':'Постов пока нет.'})]));
 }
 
 // ---------- вкладка «Отчёт»: publish/stats/latest.json (собирает каждый запуск публикации) ----------

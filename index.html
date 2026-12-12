@@ -506,7 +506,7 @@ function viewCm(){
   const when=t=>{if(!t)return'';const d=new Date(t.replace(' UTC','Z').replace(' ','T'));return isNaN(d)?t:d.toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ});};
   const chk=el('button',{cls:'btn',text:cmCheck.busy?'⏳ Проверяю…':'🔄 Проверить новые',disabled:cmCheck.busy?'':null,onclick:cmCheck});
   const head=el('div',{cls:'top'},el('div',{},el('div',{style:'display:flex;gap:12px;align-items:center;flex-wrap:wrap'},el('h2',{text:'Комментарии'}),chk),
-    el('p',{cls:'note',text:'Ответы готовит Claude. Скопируй, открой комментарий, вставь, нажми "Ответил ✓". Сами ответы никуда не публикуются.'}),
+    el('p',{cls:'note',text:'Ответы готовит Claude. Скопируй, открой комментарий, вставь, нажми "Ответил ✓". Сами ответы никуда не публикуются. Новые комментарии собираются и получают черновик каждый час с 8 до 23; кнопка "Проверить новые" показывает свежие сразу, черновик к ним будет в течение часа.'}),
     el('div',{cls:'cmhead'},el('span',{text:'Собрано: '+(when(H.at)||'нет данных')}),el('span',{text:'Новых: '+cmNew().length+(cmNew().some(x=>x.skip)?', ответить стоит на '+cmNew().filter(x=>!x.skip).length:'')}),
       ...plats.map(([p,s])=>{const lg=el('span',{cls:'logo'});lg.innerHTML=LOGO[p]||'';return el('span',{cls:'chip'+(/ошиб|error|fail/i.test(s)?' wait':' ok')},lg,document.createTextNode(' '+s));}))));
   const errs=(H.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Ошибки сбора ('+H.errors.length+')'}),el('pre',{text:H.errors.join('\n\n')})):null;
@@ -523,7 +523,7 @@ function viewCm(){
   const card=x=>{
     const dn=CM.done[x.comment_id],lg=el('span',{cls:'logo'});lg.innerHTML=LOGO[x.platform]||'';
     const ans=(label,txt,v)=>el('div',{cls:'cmans'},el('small',{text:label}),el('p',{text:txt}),copyBtn(x,txt,v));
-    const replies=x.nodraft?[el('small',{cls:'note',text:'Черновик ответа ещё не готов: Claude напишет его в ближайший разбор (10:40 или 19:40). Можно ответить самому.'})]:[x.reply?ans('Ответ',x.reply,'reply'):null,x.reply_fun?ans('С юмором',x.reply_fun,'fun'):null];
+    const replies=x.nodraft?[el('small',{cls:'note',text:(()=>{const h=+new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',hourCycle:'h23'}).format(new Date());return h>=8&&h<23?'Черновик ответа будет в течение часа. Можно ответить самому.':'Черновик ответа будет к 8 утра. Можно ответить самому.';})()})]:[x.reply?ans('Ответ',x.reply,'reply'):null,x.reply_fun?ans('С юмором',x.reply_fun,'fun'):null];
     return el('div',{cls:'cmc'+(x.skip?' skip':'')+(dn?' dn':'')},
       x.skip?el('div',{cls:'chip wait',text:'Советуем не отвечать'}):null,
       el('div',{cls:'ln'},lg,el('b',{text:'@'+x.author}),el('span',{cls:'note',text:when(x.at)}),

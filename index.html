@@ -512,10 +512,13 @@ function viewCm(){
   const errs=(H.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Ошибки сбора ('+H.errors.length+')'}),el('pre',{text:H.errors.join('\n\n')})):null;
   const allPl=[...new Set(CM.items.map(x=>x.platform))];
   const fbtn=(k,t,on,fn)=>el('button',{cls:'seg'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:fn});
-  const dv=Object.values(CM.done),nRep=dv.filter(v=>v.state==='replied').length,nSkip=dv.filter(v=>v.state==='skip').length;
-  const bar=el('div',{cls:'cmf'},el('span',{cls:'chip ok',text:'Отвечено: '+nRep}),el('span',{cls:'chip',text:'Не отвечаем: '+nSkip}),
+  // Фильтры (просьба человека 2026-12-12): "Не отвечено" и "Не отвечаем" открываются, "Отвечено" только счётчик без карточек.
+  const F=viewCm.f||'todo',st=x=>{const d=CM.done[x.comment_id];return d?(d.state==='replied'?'replied':'skip'):(x.skip?'skip':'todo');};
+  const nOf=k=>CM.items.filter(x=>st(x)===k).length;
+  const bar=el('div',{cls:'cmf'},fbtn('todo','Не отвечено ('+nOf('todo')+')',F==='todo',()=>{viewCm.f='todo';viewCm();}),
+    fbtn('skip','Не отвечаем ('+nOf('skip')+')',F==='skip',()=>{viewCm.f='skip';viewCm();}),el('span',{cls:'chip ok',text:'Отвечено: '+nOf('replied')}),
     el('span',{cls:'sp'}),fbtn('','Все площадки',!P,()=>{viewCm.p='';viewCm();}),...allPl.map(p=>fbtn(p,PL[p]||p,P===p,()=>{viewCm.p=p;viewCm();})));
-  const list=CM.items.filter(x=>!CM.done[x.comment_id]&&(!P||x.platform===P));
+  const list=CM.items.filter(x=>st(x)===F&&(!P||x.platform===P));
   const copyBtn=(x,txt,v)=>{const b=el('button',{cls:'btn go',text:'Копировать',onclick:async()=>{try{await navigator.clipboard.writeText(txt);x._copied=v;b.textContent='Скопировано ✓';}catch(e){toast('Не удалось скопировать');}}});return b;};
   const card=x=>{
     const dn=CM.done[x.comment_id],lg=el('span',{cls:'logo'});lg.innerHTML=LOGO[x.platform]||'';
@@ -534,7 +537,7 @@ function viewCm(){
         dn?el('button',{cls:'lnk',text:'Снять отметку',onclick:()=>cmMark(x,null)}):el('button',{cls:'btn go',text:'Ответил ✓',onclick:()=>cmMark(x,'replied')}),
         dn?null:el('button',{cls:'lnk',text:'Не отвечать',onclick:()=>cmMark(x,'skip')})));
   };
-  $('#main').replaceChildren(head,...(errs?[errs]:[]),bar,...(list.length?list.map(card):[el('p',{cls:'note',text:'Новых комментариев нет 🎉'})]));
+  $('#main').replaceChildren(head,...(errs?[errs]:[]),bar,...(list.length?list.map(card):[el('p',{cls:'note',text:F==='todo'?'Все комментарии разобраны 🎉':'Пусто.'})]));
 }
 
 // ---------- вкладка «Отчёт»: publish/stats/latest.json (собирает каждый запуск публикации) ----------

@@ -52,6 +52,12 @@ aside.log h3{margin-bottom:10px}.run{display:flex;justify-content:space-between;
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .net .upd{display:block;margin-top:4px;font-size:11px;color:var(--mute,#888)}
 .cimgs{display:flex;gap:14px;flex-basis:100%}.cslot{display:grid;gap:4px;justify-items:start;font-size:13px}.cimg{width:72px;height:128px;object-fit:cover;border-radius:8px;background:var(--line)}.cnone{display:grid;place-items:center;color:var(--mute,#888);font-size:12px}
+.cmhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;margin-top:6px}.cmhead .logo svg{width:16px;height:16px;vertical-align:-3px}
+.cmf{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.cmf .sp{flex:1}.seg{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 14px;min-height:38px}.seg.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:grid;gap:8px}.cmc.skip{opacity:.6}.cmc.dn{opacity:.75}
+.cmc .ln{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.cmc .logo svg{width:20px;height:20px}
+.cmc blockquote{margin:0;padding:8px 12px;border-left:3px solid var(--line);background:var(--pane);border-radius:8px}
+.cmans{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;justify-items:start}.cmans p{margin:0;font-size:17px;line-height:1.4}.cmans small{color:var(--mut)}
 .cover{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.cover .note{flex-basis:100%}.cvshot{width:45px;height:80px;border-radius:6px;object-fit:cover}
 .netstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 18px}
 .ns{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}.ns b{display:block;margin-bottom:4px}
@@ -133,7 +139,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 </head>
 <body>
 <header>
-  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a><a class="tab" href="#stats" id="t-st">Отчёт</a><a class="tab" href="competitors.html" id="t-comp">Конкуренты</a></nav>
+  <nav class="tabs"><a class="tab" href="#list" id="t-list">Статусы</a><a class="tab" href="#reel" id="t-reel">Публикация</a><a class="tab" href="#threads" id="t-th">Threads</a><a class="tab" href="#comments" id="t-cm">Комментарии</a><a class="tab" href="#stats" id="t-st">Отчёт</a><a class="tab" href="competitors.html" id="t-comp">Конкуренты</a></nav>
   <div class="hdr-r"><span class="meta" id="sync">Загрузка…</span><button class="btn" id="refresh">↻ Обновить статусы</button></div>
 </header>
 <main id="main"></main>
@@ -199,7 +205,7 @@ async function loadAll(quiet){
     const list=(await gh('/contents/publish?ref=main')).filter(f=>/^v\d.*\.json$/.test(f.name));
     const old=Object.fromEntries(R.map(d=>[d.id,d]));
     R=(await pool(list,8,async f=>{const id=f.name.slice(0,-5),pd=PEND[id];if(pd&&pd._sha!==f.sha&&Date.now()-pd._t<300e3)return pd;delete PEND[id];if(old[id]&&old[id]._sha===f.sha)return old[id];const d=JSON.parse(await gh('/contents/publish/'+f.name+'?ref=main',{raw:true}));d._sha=f.sha;return d;})).sort((a,b)=>a.id.localeCompare(b.id));
-    await Promise.all([loadRuns(),loadTh(),loadSt()]);loadedAt=new Date();
+    await Promise.all([loadRuns(),loadTh(),loadSt(),loadCm()]);loadedAt=new Date();
     $('#sync').textContent='Обновлено '+loadedAt.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
     render();
   }catch(e){if(e.auth)return setup(e.message);$('#sync').textContent='Не загрузилось: '+e.message;}
@@ -456,6 +462,66 @@ function viewTh(){
   $('#main').replaceChildren(head,sum,...(groups.length?groups:[el('p',{cls:'note',text:F?'С этим статусом постов нет.':'Постов пока нет.'})]));
 }
 
+// ---------- вкладка «Комментарии»: черновики ответов (сессия «Reels: ответы на комментарии», docs/comments.md) ----------
+// Данные: publish/replies/2*.json (её файлы), publish/comments/comments.json (шапка). Отметки пульта: publish/replies/done.json.
+let CM={items:[],head:null,done:{},doneSha:null};
+async function loadCm(){
+  try{
+    const list=(await gh('/contents/publish/replies?ref=main')).filter(f=>/^2.*\.json$/.test(f.name)).sort((a,b)=>b.name.localeCompare(a.name));
+    const files=await pool(list,4,async f=>JSON.parse(await gh('/contents/publish/replies/'+f.name+'?ref=main',{raw:true})));
+    let head=null,at={};try{head=JSON.parse(await gh('/contents/publish/comments/comments.json?ref=main',{raw:true}));for(const c of head.items||[])at[c.id]=c;}catch(e){}
+    let done={},doneSha=null;try{const r=await gh('/contents/publish/replies/done.json?ref=main');doneSha=r.sha;done=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));}catch(e){}
+    const seen=new Set(),items=[];
+    for(const f of files)for(const x of f.items||[]){if(seen.has(x.comment_id))continue;seen.add(x.comment_id);const c=at[x.comment_id]||{};items.push({...x,at:c.at||'',parent:c.parent,parent_text:x.parent_text||c.parent_text,_d:f.date});}
+    items.sort((a,b)=>(b.at||b._d||'').localeCompare(a.at||a._d||''));
+    CM={items,head,done,doneSha};
+  }catch(e){if(e.status!==404)toast('Комментарии не загрузились: '+e.message);CM={items:[],head:null,done:{},doneSha:null};}
+}
+const cmNew=()=>CM.items.filter(x=>!CM.done[x.comment_id]);
+function cmBadge(){const t=$('#t-cm');if(t){const n=cmNew().filter(x=>!x.skip).length;t.textContent='Комментарии'+(n?' '+n:'');}}
+async function cmMark(x,state){
+  const n={...CM.done};if(state)n[x.comment_id]={state,variant:x._copied||null,at:new Date().toISOString()};else delete n[x.comment_id];
+  try{const r=await gh('/contents/publish/replies/done.json',{method:'PUT',body:JSON.stringify({message:'Pult: comment '+x.comment_id+' '+(state||'undo'),content:b64(JSON.stringify(n,null,1)+'\n'),branch:'main',...(CM.doneSha?{sha:CM.doneSha}:{})})});
+    CM.done=n;CM.doneSha=r.content.sha;toast(state==='replied'?'Отмечено: ответил':state==='skip'?'Отмечено: не отвечаем':'Отметка снята');}
+  catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422){await loadCm();}}
+  render();
+}
+function viewCm(){
+  $('#bar').hidden=true;
+  const F=viewCm.f||'new',P=viewCm.p||'';
+  const H=CM.head||{},plats=Object.entries(H.platforms||{});
+  const when=t=>{if(!t)return'';const d=new Date(t.replace(' UTC','Z').replace(' ','T'));return isNaN(d)?t:d.toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:TZ});};
+  const head=el('div',{cls:'top'},el('div',{},el('h2',{text:'Комментарии'}),
+    el('p',{cls:'note',text:'Ответы готовит Claude. Скопируй, открой комментарий, вставь, нажми "Ответил ✓". Сами ответы никуда не публикуются.'}),
+    el('div',{cls:'cmhead'},el('span',{text:'Собрано: '+(when(H.at)||'нет данных')}),el('span',{text:'Новых: '+cmNew().length+(cmNew().some(x=>x.skip)?', ответить стоит на '+cmNew().filter(x=>!x.skip).length:'')}),
+      ...plats.map(([p,s])=>{const lg=el('span',{cls:'logo'});lg.innerHTML=LOGO[p]||'';return el('span',{cls:'chip'+(/ошиб|error|fail/i.test(s)?' wait':' ok')},lg,document.createTextNode(' '+s));}))));
+  const errs=(H.errors||[]).length?el('details',{cls:'full'},el('summary',{text:'Ошибки сбора ('+H.errors.length+')'}),el('pre',{text:H.errors.join('\n\n')})):null;
+  const allPl=[...new Set(CM.items.map(x=>x.platform))];
+  const fbtn=(k,t,on,fn)=>el('button',{cls:'seg'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:fn});
+  const bar=el('div',{cls:'cmf'},fbtn('new','Новые ('+cmNew().length+')',F==='new',()=>{viewCm.f='new';viewCm();}),fbtn('all','Все ('+CM.items.length+')',F==='all',()=>{viewCm.f='all';viewCm();}),
+    el('span',{cls:'sp'}),fbtn('','Все площадки',!P,()=>{viewCm.p='';viewCm();}),...allPl.map(p=>fbtn(p,PL[p]||p,P===p,()=>{viewCm.p=p;viewCm();})));
+  const list=CM.items.filter(x=>(F==='all'||!CM.done[x.comment_id])&&(!P||x.platform===P));
+  const copyBtn=(x,txt,v)=>{const b=el('button',{cls:'btn go',text:'Копировать',onclick:async()=>{try{await navigator.clipboard.writeText(txt);x._copied=v;b.textContent='Скопировано ✓';}catch(e){toast('Не удалось скопировать');}}});return b;};
+  const card=x=>{
+    const dn=CM.done[x.comment_id],lg=el('span',{cls:'logo'});lg.innerHTML=LOGO[x.platform]||'';
+    const ans=(label,txt,v)=>el('div',{cls:'cmans'},el('small',{text:label}),el('p',{text:txt}),copyBtn(x,txt,v));
+    const replies=[x.reply?ans('Ответ',x.reply,'reply'):null,x.reply_fun?ans('С юмором',x.reply_fun,'fun'):null];
+    return el('div',{cls:'cmc'+(x.skip?' skip':'')+(dn?' dn':'')},
+      x.skip?el('div',{cls:'chip wait',text:'Советуем не отвечать'}):null,
+      el('div',{cls:'ln'},lg,el('b',{text:'@'+x.author}),el('span',{cls:'note',text:when(x.at)}),
+        el('span',{cls:'note',text:(x.reel||'').slice(0,3)+(x.post?' · пост '+x.post:'')+' · '+(x.title||'').slice(0,60)}),
+        dn?el('span',{cls:'chip ok',text:dn.state==='replied'?'Ответил ✓':'Не отвечаем'}):null),
+      x.parent?el('small',{cls:'note',text:'ответ в ветке'+(x.parent_text?': '+x.parent_text.slice(0,120):'')}):null,
+      el('blockquote',{text:x.comment}),
+      ...(x.skip?[el('details',{},el('summary',{text:'Показать варианты ответа'}),...replies)]:replies),
+      x.note?el('small',{cls:'note',text:x.note}):null,
+      el('div',{cls:'ln'},x.url&&/^https:\/\//.test(x.url)?el('a',{cls:'btn',href:x.url,target:'_blank',rel:'noopener',text:'Открыть комментарий ↗'}):null,el('span',{cls:'sp',style:'flex:1'}),
+        dn?el('button',{cls:'lnk',text:'Снять отметку',onclick:()=>cmMark(x,null)}):el('button',{cls:'btn go',text:'Ответил ✓',onclick:()=>cmMark(x,'replied')}),
+        dn?null:el('button',{cls:'lnk',text:'Не отвечать',onclick:()=>cmMark(x,'skip')})));
+  };
+  $('#main').replaceChildren(head,...(errs?[errs]:[]),bar,...(list.length?list.map(card):[el('p',{cls:'note',text:F==='new'?'Новых комментариев нет 🎉':'Комментариев пока нет.'})]));
+}
+
 // ---------- вкладка «Отчёт»: publish/stats/latest.json (собирает каждый запуск публикации) ----------
 let ST=null;
 async function loadSt(){try{ST=JSON.parse(await gh('/contents/publish/stats/latest.json?ref=main',{raw:true}));}catch(e){ST=null;}}
@@ -566,11 +632,12 @@ function viewSt(){
 
 // ---------- маршрут, ключ, автообновление ----------
 function render(){
-  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads',st=h.startsWith('stats');if(h.startsWith('reel-'))cur=h.slice(5);
-  $('#t-list').setAttribute('aria-current',reel||th||st?'false':'page');$('#t-st').setAttribute('aria-current',st?'page':'false');$('#t-reel').setAttribute('aria-current',reel?'page':'false');$('#t-th').setAttribute('aria-current',th?'page':'false');
+  const h=location.hash.slice(1);const reel=h.startsWith('reel'),th=h==='threads',st=h.startsWith('stats'),cm=h==='comments';if(h.startsWith('reel-'))cur=h.slice(5);
+  $('#t-list').setAttribute('aria-current',reel||th||st||cm?'false':'page');$('#t-cm').setAttribute('aria-current',cm?'page':'false');cmBadge();$('#t-st').setAttribute('aria-current',st?'page':'false');$('#t-reel').setAttribute('aria-current',reel?'page':'false');$('#t-th').setAttribute('aria-current',th?'page':'false');
   $('#t-reel').href='#reel'+(cur?'-'+cur:'');
   if(!R.length)return;
   if(st)viewSt();
+  else if(cm)viewCm();
   else if(th){const a=document.activeElement;if(a&&a.closest&&a.closest('.thp'))return;viewTh();}
   else if(reel){const a=document.activeElement;if(a&&a.closest&&a.closest('.edit'))return;viewReel();}else viewList();
 }

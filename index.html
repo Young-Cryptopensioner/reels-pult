@@ -439,6 +439,14 @@ async function saveReq(change,ok){
     catch(e){if((e.status===409||e.status===422)&&i===0){await loadThMeta();continue;}toast('Не получилось: '+e.message);return;}
   }
 }
+// Генератор (фоновая задача Claude) проверяет заявки раз в час, в :23 UTC. Показываем, когда следующий прогон, и тревогу, если заявка висит дольше.
+function thPendChip(q,pend){
+  const now=new Date(),nx=new Date(now);nx.setUTCMinutes(23,0,0);if(nx<=now)nx.setUTCHours(nx.getUTCHours()+1);
+  const hm=d=>d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Warsaw'});
+  const old=(q.requests||[]).filter(r=>r.status==='pending').map(r=>Date.parse(r.at.replace(' UTC','Z').replace(' ','T'))).filter(t=>t<=now).sort()[0];
+  if(old&&now-old>75*60000)return el('span',{cls:'chip bad',text:'⚠️ Заказано '+pend+' постов, ждут уже '+Math.round((now-old)/60000)+' мин: генератор не сработал'});
+  return el('span',{cls:'chip wait',title:'Генератор проверяет заявки раз в час. После запуска пишет посты 5-10 минут.',text:'Заказано '+pend+' постов. Генератор запустится в '+hm(nx)+', посты появятся к '+hm(new Date(nx.getTime()+15*60000))});
+}
 const utcNow=()=>new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
 function thDash(){
   const out=[],q=THM.req,ins=THM.ins;
@@ -446,7 +454,7 @@ function thDash(){
     const pend=(q.requests||[]).filter(r=>r.status==='pending').reduce((a,r)=>a+(+r.n||0),0);
     const add=n=>()=>saveReq(d=>{(d.requests=d.requests||[]).push({id:'r'+Date.now(),n,at:utcNow(),status:'pending',by:'pult'});},'Заявка принята, черновики появятся в течение часа');
     out.push(el('div',{cls:'threq'},el('b',{text:'Новые черновики:'}),el('button',{cls:'btn',text:'+5',onclick:add(5)}),el('button',{cls:'btn',text:'+10',onclick:add(10)}),
-      pend?el('span',{cls:'chip wait',text:'Готовится '+pend+' постов'}):null,
+      pend?thPendChip(q,pend):null,
       el('span',{cls:'sp',style:'flex:1'}),
       q.analyze?el('span',{cls:'chip wait',text:'Анализ в очереди'}):el('button',{cls:'btn',text:'🔄 Переанализировать',onclick:()=>saveReq(d=>{d.analyze=true;},'Анализ будет в течение часа')})));
   }

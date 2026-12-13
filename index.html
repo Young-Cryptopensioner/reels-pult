@@ -89,6 +89,12 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .setup input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg);margin:12px 0}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.on{opacity:1}
+.threq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.thdd{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}.thdd summary{cursor:pointer;font-weight:600}
+.thdash h3{margin:8px 0 2px}.thdash h4{margin:14px 0 6px;font-size:15px}.thfind{margin:6px 0;padding-left:20px}.thfind li{margin:4px 0}
+.tht{border-collapse:collapse;width:100%;font-size:14px}.tht th,.tht td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}.tht.sm{max-width:520px}
+.thbar{position:relative;min-width:120px;height:20px;background:rgba(127,127,127,.12);border-radius:5px}.thbar i{position:absolute;left:0;top:0;bottom:0;background:#4a8;border-radius:5px;opacity:.55}.thbar span{position:relative;padding-left:6px;line-height:20px}
+.thtop{padding-left:20px;margin:4px 0}.thtop li{margin:4px 0}
 .thg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}.thg>.top h3{font-size:18px}
 .thp{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.thp:first-of-type{border-top:0}
 .thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
@@ -205,7 +211,7 @@ async function loadAll(quiet){
     const list=(await gh('/contents/publish?ref=main')).filter(f=>/^v\d.*\.json$/.test(f.name));
     const old=Object.fromEntries(R.map(d=>[d.id,d]));
     R=(await pool(list,8,async f=>{const id=f.name.slice(0,-5),pd=PEND[id];if(pd&&pd._sha!==f.sha&&Date.now()-pd._t<300e3)return pd;delete PEND[id];if(old[id]&&old[id]._sha===f.sha)return old[id];const d=JSON.parse(await gh('/contents/publish/'+f.name+'?ref=main',{raw:true}));d._sha=f.sha;return d;})).sort((a,b)=>a.id.localeCompare(b.id));
-    await Promise.all([loadRuns(),loadTh(),loadSt(),loadCm()]);loadedAt=new Date();
+    await Promise.all([loadRuns(),loadTh(),loadThMeta(),loadSt(),loadCm()]);loadedAt=new Date();
     $('#sync').textContent='Обновлено '+loadedAt.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
     render();
   }catch(e){if(e.auth)return setup(e.message);$('#sync').textContent='Не загрузилось: '+e.message;}
@@ -415,6 +421,55 @@ async function loadTh(){
     TH=(await pool(list,6,async f=>{const d=JSON.parse(await gh('/contents/publish/threads/'+f.name+'?ref=main',{raw:true}));d._sha=f.sha;d._name=f.name;return d;})).sort((a,b)=>b.reel.localeCompare(a.reel));
   }catch(e){if(e.status!==404)toast('Threads не загрузились: '+e.message);TH=[];}
 }
+// _meta сессии «Threads: тексты»: requests.json (заявки на черновики и переанализ), insights.json (анализ вышедших постов).
+let THM={req:null,reqSha:null,ins:null};
+const ghJson=r=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));
+async function loadThMeta(){
+  const m={req:null,reqSha:null,ins:null};
+  try{const r=await gh('/contents/publish/threads/_meta/requests.json?ref=main');m.reqSha=r.sha;m.req=ghJson(r);}catch(e){}
+  try{m.ins=JSON.parse(await gh('/contents/publish/threads/_meta/insights.json?ref=main',{raw:true}));}catch(e){}
+  THM=m;
+}
+async function saveReq(change,ok){
+  for(let i=0;i<2;i++){
+    if(!THM.req){toast('Файл заявок не найден');return;}
+    const n=JSON.parse(JSON.stringify(THM.req));change(n);
+    try{const r=await gh('/contents/publish/threads/_meta/requests.json',{method:'PUT',body:JSON.stringify({message:'Pult: threads request',content:b64(JSON.stringify(n,null,2)+'\n'),sha:THM.reqSha,branch:'main'})});
+      THM.req=n;THM.reqSha=r.content.sha;toast(ok);render();return;}
+    catch(e){if((e.status===409||e.status===422)&&i===0){await loadThMeta();continue;}toast('Не получилось: '+e.message);return;}
+  }
+}
+const utcNow=()=>new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
+function thDash(){
+  const out=[],q=THM.req,ins=THM.ins;
+  if(q){
+    const pend=(q.requests||[]).filter(r=>r.status==='pending').reduce((a,r)=>a+(+r.n||0),0);
+    const add=n=>()=>saveReq(d=>{(d.requests=d.requests||[]).push({id:'r'+Date.now(),n,at:utcNow(),status:'pending',by:'pult'});},'Заявка принята, черновики появятся в течение часа');
+    out.push(el('div',{cls:'threq'},el('b',{text:'Новые черновики:'}),el('button',{cls:'btn',text:'+5',onclick:add(5)}),el('button',{cls:'btn',text:'+10',onclick:add(10)}),
+      pend?el('span',{cls:'chip wait',text:'Готовится '+pend+' постов'}):null,
+      el('span',{cls:'sp',style:'flex:1'}),
+      q.analyze?el('span',{cls:'chip wait',text:'Анализ в очереди'}):el('button',{cls:'btn',text:'🔄 Переанализировать',onclick:()=>saveReq(d=>{d.analyze=true;},'Анализ будет в течение часа')})));
+  }
+  if(ins){
+    const fmt=String;
+    const box=el('section',{cls:'thdash'},el('h3',{text:'Что заходит'}),el('p',{cls:'note',text:'Опубликовано '+(ins.published??'?')+' постов, анализ от '+(ins.at||'?')}));
+    if((ins.findings||[]).length)box.append(el('ul',{cls:'thfind'},...ins.findings.map(t=>el('li',{text:t}))));
+    const bf=(ins.by_format||[]).slice().sort((a,b)=>(b.views_median||0)-(a.views_median||0));
+    if(bf.length){const mx=Math.max(1,...bf.map(r=>r.views_median||0));
+      box.append(el('h4',{text:'Форматы'}),el('table',{cls:'tht'},el('tr',{},...['Формат','Постов','Просмотры (медиана)','Ответы','Лайки'].map(t=>el('th',{text:t}))),
+        ...bf.map(r=>el('tr',{},el('td',{text:r.label||r.format}),el('td',{text:fmt(r.n)}),
+          el('td',{},el('div',{cls:'thbar'},el('i',{style:'width:'+Math.round(100*(r.views_median||0)/mx)+'%'}),el('span',{text:fmt(r.views_median)}))),
+          el('td',{text:fmt(r.replies_avg)}),el('td',{text:fmt(r.likes_avg)})))));}
+    const card=x=>el('li',{},el('span',{cls:'note',text:'👁 '+(x.views??0)+' · 💬 '+(x.replies??0)+' · '}),
+      x.url&&/^https:\/\//.test(x.url)?el('a',{href:x.url,target:'_blank',rel:'noopener',text:(x.text||x.key||'').split('\n')[0].slice(0,140)}):el('span',{text:(x.text||x.key||'').split('\n')[0].slice(0,140)}));
+    if((ins.top||[]).length)box.append(el('h4',{text:'Лучшие'}),el('ul',{cls:'thtop'},...ins.top.slice(0,3).map(card)));
+    if((ins.bottom||[]).length)box.append(el('h4',{text:'Худшие'}),el('ul',{cls:'thtop'},...ins.bottom.slice(0,3).map(card)));
+    if((ins.by_topic||[]).length)box.append(el('h4',{text:'Темы'}),el('table',{cls:'tht sm'},el('tr',{},...['Тема','Постов','Просмотры (медиана)','Ответы'].map(t=>el('th',{text:t}))),
+      ...ins.by_topic.map(r=>el('tr',{},el('td',{text:r.topic}),el('td',{text:fmt(r.n)}),el('td',{text:fmt(r.views_median)}),el('td',{text:fmt(r.replies_avg)})))));
+    out.push((()=>{const d=el('details',{cls:'thdd',open:viewTh.dOpen===false?null:''},el('summary',{text:'📊 Аналитика Threads'}),box);d.addEventListener('toggle',()=>{viewTh.dOpen=d.open;});return d;})());
+  }
+  return out;
+}
 const TST={draft:['','Черновик'],approved:['wait','Одобрен, ждёт слот'],published:['ok','Вышел'],skip:['','Не публикуем']};
 async function saveTh(g,msg){
   const n=JSON.parse(JSON.stringify(g));delete n._sha;delete n._name;
@@ -436,8 +491,10 @@ function viewTh(){
   // Фильтр по статусу: нажатие показывает только посты с этим статусом, повторное нажатие снимает фильтр.
   const F=viewTh.f||'';
   const sum=el('div',{cls:'sum'},...Object.entries(TST).map(([k,[c,t]])=>el('button',{'aria-pressed':String(F===k),onclick:()=>{viewTh.f=F===k?'':k;viewTh();}},el('b',{text:String(cnt(k))}),el('span',{text:t}))));
-  const groups=TH.filter(g=>!F||g.posts.some(x=>(x.status||'draft')===F)).map(g=>{
-    const posts=g.posts.filter(x=>!F||(x.status||'draft')===F).map(x=>{
+  // «Не публикуем» в общем списке не показываем, только по фильтру; файлы не трогаем.
+  const vis=x=>F?(x.status||'draft')===F:x.status!=='skip';
+  const groups=TH.filter(g=>g.posts.some(vis)).map(g=>{
+    const posts=g.posts.filter(vis).map(x=>{
       const ta=el('textarea',{rows:6});ta.value=x.text;const tp=el('input',{cls:'topic',value:x.topic||'ИИ','aria-label':'Тема'});
       const box=el('div',{cls:'thp'});const n=el('span',{cls:'note'});
       const upd=()=>{n.textContent=ta.value.length+' / 500';box.classList.toggle('chg',ta.value!==x.text||tp.value!==(x.topic||'ИИ'));};upd();
@@ -459,7 +516,8 @@ function viewTh(){
       return box;});
     return el('section',{cls:'thg'},el('div',{cls:'top'},el('h3',{text:g.reel.slice(0,3)+' · '+title(g.reel)}),
       g.posts.some(x=>x.status==='draft')?el('button',{cls:'btn',text:'Одобрить все в группе',onclick:()=>{g.posts.forEach(x=>{if(x.status==='draft')x.status='approved';});saveTh(g,'approve group');}}):null),...posts);});
-  $('#main').replaceChildren(head,sum,...(groups.length?groups:[el('p',{cls:'note',text:F?'С этим статусом постов нет.':'Постов пока нет.'})]));
+  const hid=!F&&cnt('skip')?el('button',{cls:'lnk',text:'Скрыто: '+cnt('skip')+' (не публикуем), показать',onclick:()=>{viewTh.f='skip';viewTh();}}):null;
+  $('#main').replaceChildren(head,...thDash(),sum,...(groups.length?groups:[el('p',{cls:'note',text:F?'С этим статусом постов нет.':'Постов пока нет.'})]),...(hid?[hid]:[]));
 }
 
 // ---------- вкладка «Комментарии»: черновики ответов (сессия «Reels: ответы на комментарии», docs/comments.md) ----------

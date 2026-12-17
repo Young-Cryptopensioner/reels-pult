@@ -95,6 +95,9 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .tht{border-collapse:collapse;width:100%;font-size:14px}.tht th,.tht td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}.tht.sm{max-width:520px}
 .thbar{position:relative;min-width:120px;height:20px;background:rgba(127,127,127,.12);border-radius:5px}.thbar i{position:absolute;left:0;top:0;bottom:0;background:#4a8;border-radius:5px;opacity:.55}.thbar span{position:relative;padding-left:6px;line-height:20px}
 .thtop{padding-left:20px;margin:4px 0}.thtop li{margin:4px 0}
+.skipbox{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.skipbox summary{cursor:pointer;font-weight:600}.skipbox textarea{width:100%}
+.skiptags{display:flex;flex-wrap:wrap;gap:6px}.skiptags .tag{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}.skiptags .tag[aria-pressed=true]{background:#fde2e2;border-color:#e88}
+.skipban{background:#fdecec;border-radius:12px;padding:10px 14px;margin:10px 0}.hidbox{margin-top:14px}.hidbox summary{cursor:pointer}.hidrow{padding:4px 0}
 .thg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}.thg>.top h3{font-size:18px}
 .thp{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.thp:first-of-type{border-top:0}
 .thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
@@ -202,7 +205,9 @@ function overall(d){const s=PLS.map(p=>net(d,p).k);
   if(s.includes('bad'))return['bad','Нужно решить'];if(s.includes('wait'))return['wait','В процессе'];
   if(s.every(k=>k==='ok'))return['ok','Вышел везде'];if(s.includes('ok')||s.includes('info'))return['info','Частично'];return['','Не отправлен'];}
 const runActive=()=>RUNS.some(r=>r.status!=='completed');
-const GROUPS={all:['Все',()=>true],todo:['Не отправлены',d=>overall(d)[0]===''],work:['В процессе',d=>overall(d)[0]==='wait'],fix:['Нужно решить',d=>overall(d)[0]==='bad'],part:['Частично',d=>overall(d)[0]==='info'],done:['Вышли везде',d=>overall(d)[0]==='ok']};
+// "Не публикуем" (status skip) и "Убрано из панели" (hidden) в рабочие группы не попадают.
+const live=d=>d.status!=='skip'&&!d.hidden;
+const GROUPS={all:['Все',live],todo:['Не отправлены',d=>live(d)&&overall(d)[0]===''],work:['В процессе',d=>live(d)&&overall(d)[0]==='wait'],fix:['Нужно решить',d=>live(d)&&overall(d)[0]==='bad'],part:['Частично',d=>live(d)&&overall(d)[0]==='info'],done:['Вышли везде',d=>live(d)&&overall(d)[0]==='ok'],skip:['Не публикуем',d=>d.status==='skip'&&!d.hidden]};
 
 // ---------- загрузка ----------
 async function loadAll(quiet){
@@ -235,7 +240,10 @@ function viewList(){
       el('div',{},el('div',{cls:'t',text:d.youtube.title}),el('div',{cls:'s',text:d.id.slice(0,3)+' · '+(d.rubric||'')+' · '+t})),
       ...PLS.map(p=>{const s=net(d,p);const c=chip(s);if(s.url)c.addEventListener('click',e=>e.stopPropagation());return el('div',{cls:'c'},el('span',{cls:'lbl',text:PL[p]}),c);}));}));
   if(!rows.length)list.append(el('p',{cls:'note',text:'Здесь пусто.'}));
-  $('#main').replaceChildren(el('div',{cls:'cols'},el('div',{},queueBox(),sum,list),runLog()));
+  const hid=R.filter(d=>d.hidden);
+  const hbox=hid.length?el('details',{cls:'hidbox'},el('summary',{text:'Убрано из панели: '+hid.length}),
+    ...hid.slice().reverse().map(d=>el('div',{cls:'hidrow'},el('a',{href:'#reel-'+d.id,text:d.id.slice(0,3)+' · '+d.youtube.title}),el('span',{cls:'note',text:d.skip_reason?' · '+d.skip_reason:''})))):null;
+  $('#main').replaceChildren(el('div',{cls:'cols'},el('div',{},queueBox(),sum,list,hbox),runLog()));
 }
 // Очередь: что и когда выйдет. Будильник запускает публикацию в :04 каждого окна, все сети вместе.
 function queueBox(){
@@ -309,19 +317,65 @@ function phones(d){const ph=$('#phones');if(ph&&!ph.querySelector('video'))ph.re
 function viewReel(){
   const d=R.find(x=>x.id===cur)||R.find(GROUPS.todo[1])||R[0];if(!d){$('#main').replaceChildren(el('p',{text:'Роликов нет.'}));return;}
   cur=d.id;const[k,t]=overall(d);const errs=check(d);
-  const sel=el('select',{cls:'btn',style:'flex:1;min-width:0','aria-label':'Ролик',onchange:e=>{location.hash='reel-'+e.target.value;}},...R.slice().reverse().map(x=>el('option',{value:x.id,text:x.id.slice(0,3)+' · '+x.youtube.title+' · '+overall(x)[1]})));sel.value=d.id;
-  const i=R.indexOf(d),go=n=>{const x=R[(i+n+R.length)%R.length];location.hash='reel-'+x.id;};
+  const RV=R.filter(x=>!x.hidden||x.id===d.id);
+  const sel=el('select',{cls:'btn',style:'flex:1;min-width:0','aria-label':'Ролик',onchange:e=>{location.hash='reel-'+e.target.value;}},...RV.slice().reverse().map(x=>el('option',{value:x.id,text:x.id.slice(0,3)+' · '+x.youtube.title+' · '+(x.status==='skip'?'Не публикуем':overall(x)[1])})));sel.value=d.id;
+  const i=RV.indexOf(d),go=n=>{const x=RV[(i+n+RV.length)%RV.length];location.hash='reel-'+x.id;};
   $('#main').replaceChildren(
     el('div',{cls:'top'},el('div',{style:'display:flex;gap:8px;flex:1;min-width:0'},el('button',{cls:'btn',text:'‹','aria-label':'Предыдущий',onclick:()=>go(-1)}),sel,el('button',{cls:'btn',text:'›','aria-label':'Следующий',onclick:()=>go(1)}))),
     el('h2',{text:d.youtube.title,style:'margin-top:14px'}),
     el('div',{cls:'meta',text:d.id+' · '+(d.rubric||'')+(d.keyword?' · кодовое слово '+d.keyword:'')+' · '+t}),
-    el('div',{cls:'netstat'},...PLS.map(p=>{const s=net(d,p);return el('div',{cls:'ns '+s.k},el('b',{text:PL[p]+': '+s.t}),s.note?el('div',{cls:'note',text:s.note}):null,s.url?el('a',{href:s.url,target:'_blank',rel:'noopener',text:'Открыть пост'}):null);})),
-    keepPh(d)||el('div',{cls:'phones',id:'phones','data-id':d.id}),coverBox(d),
+    d.status==='skip'?el('div',{cls:'skipban'},el('b',{text:(d.hidden?'Убран из панели':'Не публикуем')+(d.skip_reason?': ':'')}),document.createTextNode(d.skip_reason||'')):null,
+    el('div',{cls:'netstat'},...PLS.map(p=>{const s=net(d,p),man=((d.uploaded||{})[p]||{}).via==='manual';return el('div',{cls:'ns '+s.k},el('b',{text:PL[p]+': '+s.t+(man?' (вручную)':'')}),s.note?el('div',{cls:'note',text:s.note}):null,s.url?el('a',{href:s.url,target:'_blank',rel:'noopener',text:'Открыть пост'}):null,
+      el('button',{cls:'lnk',text:man?'Поменять ссылку':'✋ Выложил вручную',title:'Отметить, что ролик в '+PL[p]+' выложен руками: статус станет "Вышел", статистика пойдёт по этой ссылке',onclick:()=>markManual(d,p)}));})),
+    keepPh(d)||el('div',{cls:'phones',id:'phones','data-id':d.id}),coverBox(d),skipBox(d),
     el('div',{cls:'edit'},el('h2',{text:'Тексты'}),el('p',{cls:'note',text:'Правки хранятся в этом браузере, пока ты не нажмёшь «Сохранить тексты» или «Опубликовать». Оранжевая рамка: текст изменён.'}),...FIELDS.map(f=>field(d,f,errs))));
   phones(d);
   $('#bar').hidden=false;
   for(const p of PLS){const s=net(d,p),lab=$('#tg-'+p),cb=lab.querySelector('input');const dn=s.k==='ok'||s.k==='wait';cb.disabled=dn;lab.classList.toggle('done',s.k==='ok');cb.checked=!dn;}
   $('#when').value='now';$('#at').hidden=true;
+}
+// Сохранить изменённую копию publish/<id>.json (общий путь для ручной отметки и "Не публикуем").
+async function saveReel(d,change,msg,ok){
+  const n=JSON.parse(JSON.stringify(d));delete n._sha;delete n._t;change(n);
+  try{const r=await gh('/contents/publish/'+d.id+'.json',{method:'PUT',body:JSON.stringify({message:'Pult: '+msg+' '+d.id,content:b64(JSON.stringify(n,null,2)+'\n'),sha:d._sha,branch:'main'})});
+    n._sha=r.content.sha;n._t=Date.now();PEND[d.id]=n;R[R.indexOf(d)]=n;toast(ok);return true;}
+  catch(e){toast(e.status===409||e.status===422?'Файл изменился, обновляю. Нажми ещё раз.':'Не получилось: '+e.message);if(e.status===409||e.status===422)loadAll(true);return false;}
+  finally{render();}
+}
+// Выложил вручную: uploaded[сеть] = {url, via:"manual", status:"published"}. Статистика находит пост по ссылке (tools/social.py manual_resolve).
+const HOSTS={youtube:/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//,instagram:/^https:\/\/(www\.)?instagram\.com\/(reel|p)\//,tiktok:/^https:\/\/(www\.|vm\.|vt\.)?tiktok\.com\//,threads:/^https:\/\/(www\.)?threads\.(com|net)\//};
+async function markManual(d,p){
+  const old=((d.uploaded||{})[p]||{}).url||'';
+  const url=(prompt('Ссылка на ролик в '+PL[p]+', который ты выложил вручную.\nПо ней пойдёт статистика.',old)||'').trim();if(!url)return;
+  if(!HOSTS[p].test(url))return toast('Это не похоже на ссылку '+PL[p]+'. Скопируй ссылку на сам ролик.');
+  if(p==='tiktok'&&/vm\.|vt\./.test(url))toast('Короткая ссылка TikTok: лучше полная, с /video/ в адресе');
+  await saveReel(d,n=>{n.uploaded=n.uploaded||{};const prev=n.uploaded[p];
+    n.uploaded[p]={url,via:'manual',status:'published',at:new Date().toISOString().slice(0,16).replace('T',' ')+' UTC',state:'выложен вручную'};
+    if(prev&&prev.via!=='manual'&&(prev.id||prev.url))n.uploaded[p].replaced={id:prev.id||null,url:prev.url||null,status:prev.status||null};
+    n.published=n.published||{};n.published.platforms=[...new Set([...(n.published.platforms||[]),p])].sort();
+    if(n.errors){delete n.errors[p];if(!Object.keys(n.errors).length)delete n.errors;}
+    if(n.send&&n.send.platforms){n.send.platforms=n.send.platforms.filter(x=>x!==p);}
+    if(PLS.every(x=>((n.uploaded||{})[x]||{}).status==='published'||(n.published.platforms||[]).includes(x)))n.status='published';
+  },'manual '+p,PL[p]+': отмечено как выложенное вручную. Статистика подтянется при следующем обновлении.');
+}
+// Не публикуем / Убрать из панели: status "skip", причина в skip_reason (её читает сессия роликов, чтобы делать следующие интереснее).
+const SKIP_TAGS=['Скучная тема','Слабый хук','Не для нашей аудитории','Устарело','Повтор темы','Слабый визуал','Ошибка в факте'];
+function skipBox(d){
+  const sk=d.status==='skip';
+  if(sk)return el('div',{cls:'skipbox'},el('b',{text:d.hidden?'Ролик убран из панели':'Ролик не публикуем'}),
+    el('button',{cls:'btn',text:'Вернуть в работу',onclick:()=>saveReel(d,n=>{n.status=n.skip_prev||'draft';n.skip_history=[...(n.skip_history||[]),{reason:n.skip_reason,tags:n.skip_tags,at:n.skip_at,back:new Date().toISOString().slice(0,10)}];['skip_reason','skip_tags','skip_at','skip_by','skip_prev','hidden'].forEach(k=>delete n[k]);},'unskip','Ролик снова в работе')}),
+    d.hidden?null:el('button',{cls:'lnk',text:'Убрать из панели',onclick:()=>saveReel(d,n=>{n.hidden=true;},'hide','Убран из панели')}));
+  const chosen=new Set(),ta=el('textarea',{rows:2,placeholder:'Почему? Например: тема для новичков, а у нас уже продвинутые зрители; хук обещает больше, чем даёт ролик.'});
+  const tags=el('div',{cls:'skiptags'},...SKIP_TAGS.map(t=>{const b=el('button',{cls:'tag','aria-pressed':'false',text:t,onclick:()=>{chosen.has(t)?chosen.delete(t):chosen.add(t);b.setAttribute('aria-pressed',String(chosen.has(t)));}});return b;}));
+  const go=hide=>()=>{const why=[...chosen].join(', ')+(chosen.size&&ta.value.trim()?'. ':'')+ta.value.trim();
+    if(!why)return toast('Напиши или выбери причину: по ней сессия роликов поймёт, что поправить');
+    if(/[—–]/.test(why))return toast('Без длинного тире, пожалуйста');
+    if(!confirm((hide?'Убрать из панели':'Не публиковать')+' «'+d.youtube.title+'»?'))return;
+    saveReel(d,n=>{n.skip_prev=n.status==='skip'?'draft':n.status;n.status='skip';n.skip_reason=why;n.skip_tags=[...chosen];n.skip_at=new Date().toISOString().slice(0,10);n.skip_by='pult';if(hide)n.hidden=true;delete n.send;},
+      hide?'hide':'skip',hide?'Убран из панели, причина записана':'Не публикуем, причина записана');};
+  return el('details',{cls:'skipbox'},el('summary',{text:'🚫 Не публиковать или убрать'}),
+    el('p',{cls:'note',text:'Причину прочитает сессия роликов (Reels создание - завод) и учтёт в следующих. Файл не удаляется, ролик можно вернуть.'}),
+    tags,ta,el('div',{cls:'ln'},el('button',{cls:'btn',text:'Не публиковать',onclick:go(false)}),el('button',{cls:'btn',text:'Убрать из панели',title:'То же, плюс ролик пропадёт из списков',onclick:go(true)})));
 }
 // Кадр-обложка: cover_sec в publish/<id>.json. Instagram берёт thumb_offset, TikTok videoCoverTimestampMs.
 // YouTube Shorts и Threads свою обложку по API не принимают.

@@ -100,7 +100,7 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .skipban{background:#fdecec;border-radius:12px;padding:10px 14px;margin:10px 0}.hidbox{margin-top:14px}.hidbox summary{cursor:pointer}.hidrow{padding:4px 0}
 .tagcloud{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin:6px 0}.tagw{border:none;background:none;cursor:pointer;font:inherit;padding:0 2px;line-height:1.2}
 .tagw.up{color:#178a4a;font-weight:600}.tagw.mid{color:#777}.tagw.down{color:#c0392b}.tagw.low{opacity:.45}.lowrow{font-size:12px}
-.thmedia{display:flex;gap:8px;align-items:flex-end;margin:6px 0;flex-wrap:wrap}.thmedia img{width:108px;height:135px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.thmedia{display:flex;gap:8px;align-items:flex-end;margin:6px 0;flex-wrap:wrap}.thm{display:flex;flex-direction:column;align-items:center;gap:2px}.thmc{display:flex;gap:6px}.thmedia img{width:108px;height:135px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .thg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}.thg>.top h3{font-size:18px}
 .thp{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.thp:first-of-type{border-top:0}
 .thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
@@ -568,11 +568,28 @@ function thDash(){
   return out;
 }
 // Картинки поста Threads (media[].path в репо): превью грузится из GitHub по требованию.
-function thMedia(x){
-  const ms=(x.media||[]).filter(m=>m.path);if(!ms.length)return null;
-  return el('div',{cls:'thmedia'},...ms.map(m=>{const i=el('img',{alt:m.alt||'',title:m.alt||''});
-    if(blobs['i'+m.path])i.src=blobs['i'+m.path];else gh('/contents/'+m.path+'?ref=main',{raw:true,blob:true}).then(b=>{blobs['i'+m.path]=URL.createObjectURL(b);i.src=blobs['i'+m.path];}).catch(()=>{i.replaceWith(el('span',{cls:'chip bad',text:'нет файла '+m.path}));});
-    return i;}),el('span',{cls:'note',text:ms.length>1?'Карусель: '+ms.length+' картинки':'С картинкой'}));
+// Для черновиков и одобренных: "📎 Картинка" добавляет свою (by: human), ✕ убирает из media, стрелки меняют порядок карусели.
+function thMedia(x,g){
+  const ms=x.media||[],edit=x.status==='draft'||x.status==='approved'||!x.status;
+  const mv=(i,j)=>{const a=x.media.slice();[a[i],a[j]]=[a[j],a[i]];x.media=a;saveTh(g,x.key+' media order');};
+  const del=i=>{if(!confirm('Убрать картинку из поста '+x.key+'?'))return;x.media=x.media.filter((_,k)=>k!==i);if(!x.media.length)delete x.media;saveTh(g,x.key+' media remove');};
+  const inp=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:'',onchange:async()=>{const f=inp.files[0];if(!f)return;
+    if(f.size>8e6)return toast('Файл больше 8 МБ');
+    const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[f.type];if(!ext)return toast('Нужен png, jpg или webp');
+    let n=1;const used=new Set((x.media||[]).map(m=>m.path));while(used.has('publish/threads/media/'+x.key+'-u'+n+'.'+ext))n++;
+    const to='publish/threads/media/'+x.key+'-u'+n+'.'+ext;
+    const bytes=new Uint8Array(await f.arrayBuffer());let bs='';for(let i=0;i<bytes.length;i+=0x8000)bs+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    try{let sha;try{sha=(await gh('/contents/'+to+'?ref=main')).sha;}catch(e){}
+      await gh('/contents/'+to,{method:'PUT',body:JSON.stringify({message:'Pult: threads image '+x.key,content:btoa(bs),branch:'main',...(sha?{sha}:{})})});
+      blobs['i'+to]=URL.createObjectURL(f);x.media=[...(x.media||[]),{type:'image',path:to,alt:'',by:'human'}];await saveTh(g,x.key+' media add');}
+    catch(e){toast('Не загрузилось: '+e.message);}}});
+  if(!ms.length&&!edit)return null;
+  return el('div',{cls:'thmedia'},...ms.map((m,i)=>{const i0=el('img',{alt:m.alt||'',title:(m.by==='human'?'твоя картинка':'карточка Claude')+(m.alt?': '+m.alt:'')});
+    if(m.path){if(blobs['i'+m.path])i0.src=blobs['i'+m.path];else gh('/contents/'+m.path+'?ref=main',{raw:true,blob:true}).then(b=>{blobs['i'+m.path]=URL.createObjectURL(b);i0.src=blobs['i'+m.path];}).catch(()=>{i0.replaceWith(el('span',{cls:'chip bad',text:'нет файла '+m.path}));});}
+    return el('div',{cls:'thm'},i0,edit?el('div',{cls:'thmc'},i>0?el('button',{cls:'lnk',title:'Левее',text:'◀',onclick:()=>mv(i,i-1)}):null,
+      el('button',{cls:'lnk',title:'Убрать из поста',text:'✕',onclick:()=>del(i)}),i<ms.length-1?el('button',{cls:'lnk',title:'Правее',text:'▶',onclick:()=>mv(i,i+1)}):null):null);}),
+    edit?el('button',{cls:'btn',text:'📎 Картинка',title:'Добавить свою картинку (png, jpg, webp, до 8 МБ). Две и больше: карусель.',onclick:()=>inp.click()}):null,inp,
+    ms.length?el('span',{cls:'note',text:ms.length>1?'Карусель: '+ms.length:'С картинкой'}):null);
 }
 const TST={draft:['','Черновик'],approved:['wait','Одобрен, ждёт слот'],published:['ok','Вышел'],skip:['','Не публикуем']};
 async function saveTh(g,msg){
@@ -607,7 +624,7 @@ function viewTh(){
       const[c,t]=TST[x.status]||TST.draft;const u=(x.uploaded||{}).url;
       const set=st=>()=>{x.text=ta.value;x.topic=tp.value.trim().replace(/^#/,'')||'ИИ';if(st)x.status=st;saveTh(g,x.key+(st?' '+st:' text'));};
       box.append(el('div',{cls:'ln'},el('b',{text:x.key}),u&&/^https:\/\//.test(u)?el('a',{cls:'chip '+c,href:u,target:'_blank',rel:'noopener',text:'✅ '+t}):el('span',{cls:'chip '+c,text:t}),x.error?el('span',{cls:'chip bad',title:x.error,text:'❌ ошибка'}):null),
-        ta,thMedia(x),el('div',{cls:'ln'},document.createTextNode('Тема'),tp,n,el('span',{cls:'sp',style:'flex:1'}),
+        ta,thMedia(x,g),el('div',{cls:'ln'},document.createTextNode('Тема'),tp,n,el('span',{cls:'sp',style:'flex:1'}),
           done?null:el('button',{cls:'btn',text:'Сохранить',onclick:set(null)}),
           done||x.status==='approved'?null:el('button',{cls:'btn go',text:'Одобрить',onclick:set('approved')}),
           done||x.status!=='approved'?null:el('button',{cls:'btn',text:'Вернуть в черновик',onclick:set('draft')}),

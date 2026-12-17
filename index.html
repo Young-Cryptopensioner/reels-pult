@@ -98,6 +98,9 @@ details.full pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;background
 .skipbox{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.skipbox summary{cursor:pointer;font-weight:600}.skipbox textarea{width:100%}
 .skiptags{display:flex;flex-wrap:wrap;gap:6px}.skiptags .tag{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}.skiptags .tag[aria-pressed=true]{background:#fde2e2;border-color:#e88}
 .skipban{background:#fdecec;border-radius:12px;padding:10px 14px;margin:10px 0}.hidbox{margin-top:14px}.hidbox summary{cursor:pointer}.hidrow{padding:4px 0}
+.tagcloud{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin:6px 0}.tagw{border:none;background:none;cursor:pointer;font:inherit;padding:0 2px;line-height:1.2}
+.tagw.up{color:#178a4a;font-weight:600}.tagw.mid{color:#777}.tagw.down{color:#c0392b}.tagw.low{opacity:.45}.lowrow{font-size:12px}
+.thmedia{display:flex;gap:8px;align-items:flex-end;margin:6px 0;flex-wrap:wrap}.thmedia img{width:108px;height:135px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .thg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}.thg>.top h3{font-size:18px}
 .thp{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.thp:first-of-type{border-top:0}
 .thp textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical}
@@ -478,12 +481,14 @@ async function loadTh(){
   }catch(e){if(e.status!==404)toast('Threads не загрузились: '+e.message);TH=[];}
 }
 // _meta сессии «Threads: тексты»: requests.json (заявки на черновики и переанализ), insights.json (анализ вышедших постов).
-let THM={req:null,reqSha:null,ins:null};
+let THM={req:null,reqSha:null,ins:null,hype:null,hypeTh:null};
 const ghJson=r=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));
 async function loadThMeta(){
-  const m={req:null,reqSha:null,ins:null};
+  const m={req:null,reqSha:null,ins:null,hype:null,hypeTh:null};
   try{const r=await gh('/contents/publish/threads/_meta/requests.json?ref=main');m.reqSha=r.sha;m.req=ghJson(r);}catch(e){}
   try{m.ins=JSON.parse(await gh('/contents/publish/threads/_meta/insights.json?ref=main',{raw:true}));}catch(e){}
+  try{m.hype=JSON.parse(await gh('/contents/publish/threads/_meta/hype.json?ref=main',{raw:true}));}catch(e){}
+  try{m.hypeTh=JSON.parse(await gh('/contents/publish/threads/_meta/hype_threads.json?ref=main',{raw:true}));}catch(e){}
   THM=m;
 }
 async function saveReq(change,ok){
@@ -543,9 +548,31 @@ function thDash(){
     if((ins.bottom||[]).length)box.append(el('h4',{text:'Худшие'}),el('ul',{cls:'thtop'},...ins.bottom.slice(0,3).map(card)));
     if((ins.by_topic||[]).length)box.append(el('h4',{text:'Темы'}),el('table',{cls:'tht sm'},el('tr',{},...['Тема','Постов','Просмотры (медиана)','Ответы'].map(t=>el('th',{text:t}))),
       ...ins.by_topic.map(r=>el('tr',{},el('td',{text:r.topic}),el('td',{text:fmt(r.n)}),el('td',{text:fmt(r.views_median)}),el('td',{text:fmt(r.replies_avg)})))));
+    const bt=(ins.by_tag||[]).filter(t=>t.kind!=='feature'),ft=(ins.by_tag||[]).filter(t=>t.kind==='feature');
+    if(bt.length||ft.length){const mxn=Math.max(1,...bt.map(t=>t.n||0));
+      const col=t=>t.lift>1.5?'up':t.lift<0.7?'down':'mid';
+      const info=el('p',{cls:'note',text:'Размер слова: сколько постов. Цвет: просмотры против медианы'+(ins.overall_median!=null?' ('+ins.overall_median+')':'')+', зелёный выше в 1,5 раза, красный ниже 0,7. Нажми на слово: лучший пост.'});
+      const word=t=>el('button',{cls:'tagw '+col(t)+(t.low_data?' low':''),style:'font-size:'+(12+Math.round(14*(t.n||0)/mxn))+'px',title:(t.kind||'')+': '+t.n+' постов, медиана '+t.views_median+', x'+t.lift,
+        text:t.tag,onclick:()=>{const x=TH.flatMap(g=>g.posts).find(x=>x.key===t.top);info.textContent=t.tag+': '+t.n+' постов, медиана просмотров '+t.views_median+' (x'+t.lift+'), ответов в среднем '+t.replies_avg+'. Лучший: '+(t.top||'?')+(x?' · '+x.text.split('\n')[0].slice(0,120):'');}});
+      const strong=bt.filter(t=>!t.low_data),weak=bt.filter(t=>t.low_data);
+      box.append(el('h4',{text:'Теги'}),el('div',{cls:'tagcloud'},...strong.map(word)),weak.length?el('div',{cls:'tagcloud lowrow'},el('span',{cls:'note',text:'Мало данных: '}),...weak.map(word)):null,info);
+      if(ft.length)box.append(el('h4',{text:'Признаки (A/B)'}),el('div',{cls:'tagcloud'},...ft.map(t=>el('span',{cls:'chip '+(t.lift>1.5?'ok':t.lift<0.7?'bad':''),title:'медиана '+t.views_median+', ответов '+t.replies_avg,text:t.tag+': '+t.n+' постов, x'+t.lift+(t.low_data?' (мало данных)':'')}))));}
     out.push((()=>{const d=el('details',{cls:'thdd',open:viewTh.dOpen===false?null:''},el('summary',{text:'📊 Аналитика Threads'}),box);d.addEventListener('toggle',()=>{viewTh.dOpen=d.open;});return d;})());
   }
+  const hy=THM.hype;
+  if(hy&&(hy.items||[]).length){const ht=Object.fromEntries(((THM.hypeTh||{}).items||[]).map(x=>[x.word,x]));
+    out.push(el('details',{cls:'thdd'},el('summary',{text:'🔥 Горячие темы ('+hy.items.length+')'+(hy.at?' · '+hy.at:'')}),
+      el('ul',{cls:'thtop'},...hy.items.map(x=>{const t=ht[x.word];return el('li',{},el('b',{text:x.word}),document.createTextNode(x.why?': '+x.why:''),
+        t?el('span',{cls:'note',text:' · в Threads за 2 дня: '+t.posts+' постов, '+t.likes+' лайков'}):null,x.source?el('span',{cls:'note',text:' ('+x.source+')'}):null);})),
+      (THM.hypeTh||{}).error?el('p',{cls:'note',text:'Поиск по Threads пока недоступен: '+THM.hypeTh.error}):null));}
   return out;
+}
+// Картинки поста Threads (media[].path в репо): превью грузится из GitHub по требованию.
+function thMedia(x){
+  const ms=(x.media||[]).filter(m=>m.path);if(!ms.length)return null;
+  return el('div',{cls:'thmedia'},...ms.map(m=>{const i=el('img',{alt:m.alt||'',title:m.alt||''});
+    if(blobs['i'+m.path])i.src=blobs['i'+m.path];else gh('/contents/'+m.path+'?ref=main',{raw:true,blob:true}).then(b=>{blobs['i'+m.path]=URL.createObjectURL(b);i.src=blobs['i'+m.path];}).catch(()=>{i.replaceWith(el('span',{cls:'chip bad',text:'нет файла '+m.path}));});
+    return i;}),el('span',{cls:'note',text:ms.length>1?'Карусель: '+ms.length+' картинки':'С картинкой'}));
 }
 const TST={draft:['','Черновик'],approved:['wait','Одобрен, ждёт слот'],published:['ok','Вышел'],skip:['','Не публикуем']};
 async function saveTh(g,msg){
@@ -580,7 +607,7 @@ function viewTh(){
       const[c,t]=TST[x.status]||TST.draft;const u=(x.uploaded||{}).url;
       const set=st=>()=>{x.text=ta.value;x.topic=tp.value.trim().replace(/^#/,'')||'ИИ';if(st)x.status=st;saveTh(g,x.key+(st?' '+st:' text'));};
       box.append(el('div',{cls:'ln'},el('b',{text:x.key}),u&&/^https:\/\//.test(u)?el('a',{cls:'chip '+c,href:u,target:'_blank',rel:'noopener',text:'✅ '+t}):el('span',{cls:'chip '+c,text:t}),x.error?el('span',{cls:'chip bad',title:x.error,text:'❌ ошибка'}):null),
-        ta,el('div',{cls:'ln'},document.createTextNode('Тема'),tp,n,el('span',{cls:'sp',style:'flex:1'}),
+        ta,thMedia(x),el('div',{cls:'ln'},document.createTextNode('Тема'),tp,n,el('span',{cls:'sp',style:'flex:1'}),
           done?null:el('button',{cls:'btn',text:'Сохранить',onclick:set(null)}),
           done||x.status==='approved'?null:el('button',{cls:'btn go',text:'Одобрить',onclick:set('approved')}),
           done||x.status!=='approved'?null:el('button',{cls:'btn',text:'Вернуть в черновик',onclick:set('draft')}),

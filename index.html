@@ -325,7 +325,7 @@ function viewReel(){
     el('h2',{text:d.youtube.title,style:'margin-top:14px'}),
     el('div',{cls:'meta',text:d.id+' · '+(d.rubric||'')+(d.keyword?' · кодовое слово '+d.keyword:'')+' · '+t}),
     d.status==='skip'?el('div',{cls:'skipban'},el('b',{text:(d.hidden?'Убран из панели':'Не публикуем')+(d.skip_reason?': ':'')}),document.createTextNode(d.skip_reason||'')):null,
-    el('div',{cls:'netstat'},...PLS.map(p=>{const s=net(d,p),man=((d.uploaded||{})[p]||{}).via==='manual';return el('div',{cls:'ns '+s.k},el('b',{text:PL[p]+': '+s.t+(man?' (вручную)':'')}),s.note?el('div',{cls:'note',text:s.note}):null,s.url?el('a',{href:s.url,target:'_blank',rel:'noopener',text:'Открыть пост'}):null,
+    el('div',{cls:'netstat'},...PLS.map(p=>{const s=net(d,p),man=((d.uploaded||{})[p]||{}).via==='manual';return el('div',{cls:'ns '+s.k},el('b',{text:PL[p]+': '+s.t+(man?' (вручную)':'')+(man&&!((d.uploaded||{})[p]||{}).url?', ищу ссылку':'')}),s.note?el('div',{cls:'note',text:s.note}):null,s.url?el('a',{href:s.url,target:'_blank',rel:'noopener',text:'Открыть пост'}):null,
       el('button',{cls:'lnk',text:man?'Поменять ссылку':'✋ Выложил вручную',title:'Отметить, что ролик в '+PL[p]+' выложен руками: статус станет "Вышел", статистика пойдёт по этой ссылке',onclick:()=>markManual(d,p)}));})),
     keepPh(d)||el('div',{cls:'phones',id:'phones','data-id':d.id}),coverBox(d),skipBox(d),
     el('div',{cls:'edit'},el('h2',{text:'Тексты'}),el('p',{cls:'note',text:'Правки хранятся в этом браузере, пока ты не нажмёшь «Сохранить тексты» или «Опубликовать». Оранжевая рамка: текст изменён.'}),...FIELDS.map(f=>field(d,f,errs))));
@@ -345,18 +345,20 @@ async function saveReel(d,change,msg,ok){
 // Выложил вручную: uploaded[сеть] = {url, via:"manual", status:"published"}. Статистика находит пост по ссылке (tools/social.py manual_resolve).
 const HOSTS={youtube:/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//,instagram:/^https:\/\/(www\.)?instagram\.com\/(reel|p)\//,tiktok:/^https:\/\/(www\.|vm\.|vt\.)?tiktok\.com\//,threads:/^https:\/\/(www\.)?threads\.(com|net)\//};
 async function markManual(d,p){
-  const old=((d.uploaded||{})[p]||{}).url||'';
-  const url=(prompt('Ссылка на ролик в '+PL[p]+', который ты выложил вручную.\nПо ней пойдёт статистика.',old)||'').trim();if(!url)return;
-  if(!HOSTS[p].test(url))return toast('Это не похоже на ссылку '+PL[p]+'. Скопируй ссылку на сам ролик.');
-  if(p==='tiktok'&&/vm\.|vt\./.test(url))toast('Короткая ссылка TikTok: лучше полная, с /video/ в адресе');
-  await saveReel(d,n=>{n.uploaded=n.uploaded||{};const prev=n.uploaded[p];
-    n.uploaded[p]={url,via:'manual',status:'published',at:new Date().toISOString().slice(0,16).replace('T',' ')+' UTC',state:'выложен вручную'};
+  const cur=(d.uploaded||{})[p]||{},man=cur.via==='manual';let url='';
+  if(man){url=(prompt('Ссылка на ролик в '+PL[p]+'. Оставь пустым, и я сам найду новый пост в профиле.',cur.url||'')||'').trim();
+    if(url&&!HOSTS[p].test(url))return toast('Это не похоже на ссылку '+PL[p]+'. Скопируй ссылку на сам ролик.');}
+  else if(!confirm('Отметить, что в '+PL[p]+' ты выложил ролик сам? Ссылку на новый пост я найду в профиле.'))return;
+  const ok=await saveReel(d,n=>{n.uploaded=n.uploaded||{};const prev=n.uploaded[p];
+    n.uploaded[p]={url,via:'manual',status:'published',at:new Date().toISOString().slice(0,16).replace('T',' ')+' UTC',state:url?'выложен вручную':'выложен вручную, ищу ссылку в профиле'};
     if(prev&&prev.via!=='manual'&&(prev.id||prev.url))n.uploaded[p].replaced={id:prev.id||null,url:prev.url||null,status:prev.status||null};
+    else if(prev&&prev.replaced)n.uploaded[p].replaced=prev.replaced;
     n.published=n.published||{};n.published.platforms=[...new Set([...(n.published.platforms||[]),p])].sort();
     if(n.errors){delete n.errors[p];if(!Object.keys(n.errors).length)delete n.errors;}
     if(n.send&&n.send.platforms){n.send.platforms=n.send.platforms.filter(x=>x!==p);}
     if(PLS.every(x=>((n.uploaded||{})[x]||{}).status==='published'||(n.published.platforms||[]).includes(x)))n.status='published';
-  },'manual '+p,PL[p]+': отмечено как выложенное вручную. Статистика подтянется при следующем обновлении.');
+  },'manual '+p,url?PL[p]+': ссылка сохранена':PL[p]+': ищу новый пост в профиле, ссылка появится через 2-3 минуты');
+  if(ok&&!url){try{await gh('/actions/workflows/publish.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{refresh:'true'}})});setTimeout(()=>loadAll(true),150000);}catch(e){}}
 }
 // Не публикуем / Убрать из панели: status "skip", причина в skip_reason (её читает сессия роликов, чтобы делать следующие интереснее).
 const SKIP_TAGS=['Скучная тема','Слабый хук','Не для нашей аудитории','Устарело','Повтор темы','Слабый визуал','Ошибка в факте'];
